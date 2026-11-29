@@ -1,4 +1,7 @@
 #!/bin/bash
+# The aramid-relay helm chart carries its own copy of the preparation steps below for
+# deployment.fastCatchup=false (helm/aramid-relay/templates/deployment.yaml): when the files
+# copied here change, change them there too.
 
 cp --update=none config.json data/config.json
 cp -f genesis/aramidmain/genesis.json data/genesis.json

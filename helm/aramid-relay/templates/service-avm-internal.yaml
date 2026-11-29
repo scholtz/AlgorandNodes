@@ -1,8 +1,9 @@
-{{- if .Values.serviceAVMInternal.enabled }}
+{{- $internal := .Values.serviceAVMInternal | default dict }}
+{{- if $internal.enabled }}
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ .Values.prefix }}{{ .Values.serviceAVMInternal.name }}
+  name: {{ .Values.prefix }}{{ $internal.name | default "aramid-avm-internal-service" }}
 spec:
   type: ClusterIP
   # also while the relay is catching up: it serves the blocks it already has

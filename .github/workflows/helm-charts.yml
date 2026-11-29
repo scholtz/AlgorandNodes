@@ -39,6 +39,11 @@ jobs:
       - name: Lint
         run: helm lint --quiet helm/*/
 
+      # Lint only renders the defaults: render the optional branches of the templates too, and
+      # once the way "helm upgrade --reuse-values" sees an older release (new keys missing).
+      - name: Render non-default options
+        run: bash helm/render-test.sh
+
       - name: Package and publish
         env:
           HELM_GPG_PRIVATE_KEY: ${{ secrets.HELM_GPG_PRIVATE_KEY }}

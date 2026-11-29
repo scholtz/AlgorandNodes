@@ -1,0 +1,49 @@
+#!/bin/bash
+# Renders the charts with their optional features switched on, and with the keys that newer
+# chart versions added removed (what "helm upgrade --reuse-values" passes for an older release).
+# Run by .github/workflows/helm-charts.yml; needs helm. A template error fails the run.
+
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+render() {
+    echo "helm template $*"
+    helm template test "$@" > /dev/null
+}
+
+must_fail() {
+    echo "helm template $* (must be refused)"
+    if helm template test "$@" > /dev/null 2>&1; then
+        echo "::error::rendered although it must be refused: $*"
+        exit 1
+    fi
+}
+
+hostpath=(--set nodeName=n1 --set pvRoot.hostPath=/mnt/x --set pvRoot.hostPathType=Directory)
+
+render aramid-relay "${hostpath[@]}" --set serviceAVMProtocol.type=NodePort \
+    --set serviceAVMProtocol.externalTrafficPolicy=Local --set serviceAVMInternal.enabled=true \
+    --set configOverrides.Archival=true --set deployment.fastCatchup=false
+render aramid-relay --set debug=true --set deployment.fastCatchup=false
+render aramid-relay --set configOverrides=null --set serviceAVMInternal=null --set tolerations=null \
+    --set deployment.fastCatchup=null --set deployment.terminationGracePeriodSeconds=null \
+    --set deployment.startupFailureThreshold=null --set deployment.startupAnswerFailureThreshold=null \
+    --set pvRoot.hostPathType=null --set serviceAVMProtocol.externalTrafficPolicy=null
+must_fail aramid-relay --set configOverrides.Archival=true
+must_fail aramid-relay --set configOverrides.archival=true
+must_fail aramid-relay --set pvRoot.hostPath=/mnt/x
+
+render voimain-relay "${hostpath[@]}" --set serviceAVMProtocol.type=NodePort \
+    --set serviceAVMProtocol.externalTrafficPolicy=Local --set serviceAVMInternal.enabled=true \
+    --set configOverrides.Archival=true --set deployment.startupRequiresSync=false
+render voimain-relay --set configOverrides=null --set serviceAVMInternal=null \
+    --set deployment.startupRequiresSync=null --set deployment.startupAnswerFailureThreshold=null \
+    --set pvRoot.hostPathType=null --set serviceAVMProtocol.externalTrafficPolicy=null
+must_fail voimain-relay --set configOverrides.Archival=true
+
+for chart in aramid-indexer voimain-indexer algorand-indexer; do
+    render "$chart" --set nodeName=n1 --set hostPathType=Directory --set pvDB.hostPath=/mnt/x/db \
+        --set pvConduit.hostPath=/mnt/x/conduit --set pvFollowNode.hostPath=/mnt/x/follow
+    render "$chart" --set hostPathType=null
+done
+echo "all renders as expected"
