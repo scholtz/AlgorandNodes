@@ -14,7 +14,7 @@ spec:
               values:
                 - {{ .Values.nodeName }}
   {{- end }}
-  storageClassName: {{ .Values.pvcFollowNode.storageClassName }}
+  storageClassName: {{ .Values.pvcFollowNode.storageClassName | quote }}
   persistentVolumeReclaimPolicy: Retain
   capacity:
     storage: {{ .Values.pvcFollowNode.resources.requests.storage }}

@@ -179,7 +179,9 @@ spec:
                 command:
                   - /bin/bash
                   - -c
-                  # the marker tells the start script that this stop is intended
+                  # The marker tells the start script that the node was stopped from outside,
+                  # so that it ends with 0. That includes a kill after failed probes: those
+                  # are recorded in the events of the pod, not in the exit code.
                   - touch /tmp/stopping; goal node stop || true
           {{- end }}
           ports:
@@ -200,5 +202,5 @@ spec:
         {{- if .Values.configOverrides }}
         - name: config-overrides
           configMap:
-            name: {{ .Values.prefix }}relay-config-overrides
+            name: {{ .Values.prefix }}aramid-relay-config-overrides
         {{- end }}

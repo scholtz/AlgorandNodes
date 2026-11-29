@@ -11,10 +11,18 @@ render() {
     helm template test "$@" > /dev/null
 }
 
+# must_fail "<text expected in the error>" <chart> [options]
 must_fail() {
-    echo "helm template $* (must be refused)"
-    if helm template test "$@" > /dev/null 2>&1; then
+    local expected=$1 out
+    shift
+    echo "helm template $* (must be refused: $expected)"
+    if out=$(helm template test "$@" 2>&1); then
         echo "::error::rendered although it must be refused: $*"
+        exit 1
+    fi
+    if ! grep -qF "$expected" <<< "$out"; then
+        echo "::error::refused for another reason than expected: $*"
+        echo "$out"
         exit 1
     fi
 }
@@ -29,9 +37,9 @@ render aramid-relay --set configOverrides=null --set serviceAVMInternal=null --s
     --set deployment.fastCatchup=null --set deployment.terminationGracePeriodSeconds=null \
     --set deployment.startupFailureThreshold=null --set deployment.startupAnswerFailureThreshold=null \
     --set pvRoot.hostPathType=null --set serviceAVMProtocol.externalTrafficPolicy=null
-must_fail aramid-relay --set configOverrides.Archival=true
-must_fail aramid-relay --set configOverrides.archival=true
-must_fail aramid-relay --set pvRoot.hostPath=/mnt/x
+must_fail "needs deployment.fastCatchup=false" aramid-relay --set configOverrides.Archival=true
+must_fail "needs deployment.fastCatchup=false" aramid-relay --set configOverrides.archival=true
+must_fail "nodeName must be set" aramid-relay --set pvRoot.hostPath=/mnt/x
 
 render voimain-relay "${hostpath[@]}" --set serviceAVMProtocol.type=NodePort \
     --set serviceAVMProtocol.externalTrafficPolicy=Local --set serviceAVMInternal.enabled=true \
@@ -39,11 +47,13 @@ render voimain-relay "${hostpath[@]}" --set serviceAVMProtocol.type=NodePort \
 render voimain-relay --set configOverrides=null --set serviceAVMInternal=null \
     --set deployment.startupRequiresSync=null --set deployment.startupAnswerFailureThreshold=null \
     --set pvRoot.hostPathType=null --set serviceAVMProtocol.externalTrafficPolicy=null
-must_fail voimain-relay --set configOverrides.Archival=true
+must_fail "needs deployment.startupRequiresSync=false" voimain-relay --set configOverrides.Archival=true
+must_fail "nodeName must be set" voimain-relay --set pvRoot.hostPath=/mnt/x
 
 for chart in aramid-indexer voimain-indexer algorand-indexer; do
     render "$chart" --set nodeName=n1 --set hostPathType=Directory --set pvDB.hostPath=/mnt/x/db \
         --set pvConduit.hostPath=/mnt/x/conduit --set pvFollowNode.hostPath=/mnt/x/follow
     render "$chart" --set hostPathType=null
+    render "$chart" --set nodeName=n1 --set pvDB.hostPath=/mnt/x/db --set pvcDB.storageClassName=
 done
 echo "all renders as expected"

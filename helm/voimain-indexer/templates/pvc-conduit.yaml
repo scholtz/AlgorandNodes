@@ -6,7 +6,12 @@ spec:
   {{- if .Values.pvConduit.hostPath }}
   volumeName: {{ .Values.prefix }}{{ .Values.pvConduit.name }}
   {{- end }}
+  {{- if .Values.pvConduit.hostPath }}
+  # quoted: an empty class must stay "" to match the volume, not become the default class
+  storageClassName: {{ .Values.pvcConduit.storageClassName | quote }}
+  {{- else }}
   storageClassName: {{ .Values.pvcConduit.storageClassName }}
+  {{- end }}
   accessModes:
     - {{ .Values.pvcConduit.accessMode }}
   resources:

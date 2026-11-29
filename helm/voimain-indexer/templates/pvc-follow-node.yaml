@@ -6,7 +6,12 @@ spec:
   {{- if .Values.pvFollowNode.hostPath }}
   volumeName: {{ .Values.prefix }}{{ .Values.pvFollowNode.name }}
   {{- end }}
+  {{- if .Values.pvFollowNode.hostPath }}
+  # quoted: an empty class must stay "" to match the volume, not become the default class
+  storageClassName: {{ .Values.pvcFollowNode.storageClassName | quote }}
+  {{- else }}
   storageClassName: {{ .Values.pvcFollowNode.storageClassName }}
+  {{- end }}
   accessModes:
     - {{ .Values.pvcFollowNode.accessMode }}
   resources:

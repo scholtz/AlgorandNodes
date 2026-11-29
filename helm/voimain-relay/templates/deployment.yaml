@@ -163,6 +163,6 @@ spec:
         {{- if .Values.configOverrides }}
         - name: config-overrides
           configMap:
-            name: {{ .Values.prefix }}relay-config-overrides
+            name: {{ .Values.prefix }}voimain-relay-config-overrides
         {{- end }}
 

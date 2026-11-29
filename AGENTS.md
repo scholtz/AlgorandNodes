@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Infrastructure repo for running Algorand-family nodes (Algorand mainnet/testnet, Voi, Aramid) as Docker images, Kubernetes manifests and Helm charts. There is no application code and no test suite: it is shell scripts, Dockerfiles, YAML, JSON and the GitHub Actions workflows that run the releases. Docker Hub namespace: `scholtz2`.
+Infrastructure repo for running Algorand-family nodes (Algorand mainnet/testnet, Voi, Aramid) as Docker images, Kubernetes manifests and Helm charts. There is no application code and no test suite beyond the chart render test (`helm/render-test.sh`): it is shell scripts, Dockerfiles, YAML, JSON and the GitHub Actions workflows that run the releases. Docker Hub namespace: `scholtz2`.
 
 ## Layout
 
@@ -38,7 +38,7 @@ Releases run in GitHub Actions, not on a server:
 - Secrets: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` (push to `scholtz2/*`), `ALGORANDKMDSERVER` (contents write on `scholtz/AlgorandKMDServer`, relay only).
 - Both release workflows have a `dry_run` input: images are built, nothing is pushed to Docker Hub or git, no secrets are needed, and the current version is rebuilt when there is no new one. Use it to test changes to the release scripts.
 - `keepalive.yml` runs weekly and commits a timestamp to `.github/keepalive.txt` (message `keepalive ping`) only when the last commit on `main` is older than 45 days, so GitHub does not disable the schedules after 60 days of inactivity. Do not edit that file by hand.
-- `helm-charts.yml` runs on pushes to `main` that touch `helm/**`: lint, then `helm/publish.sh`. Commits pushed by a workflow with `GITHUB_TOKEN` do not start other workflows, which is why the release workflows call `helm/publish.sh` themselves.
+- `helm-charts.yml` runs on pushes to `main` that touch `helm/**`: lint, `helm/render-test.sh`, then `helm/publish.sh`. On pull requests that touch `helm/**` it runs the same without publishing (check `charts`). Commits pushed by a workflow with `GITHUB_TOKEN` do not start other workflows, which is why the release workflows call `helm/publish.sh` themselves.
 
 `docker/update-relay-generic.sh` locates the repo from its own path and takes `PRODUCE`, `KMD_DIR`, `DRY_RUN` and `FORCE` from the environment (see the header of the script). It does the following:
 
