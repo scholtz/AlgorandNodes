@@ -45,6 +45,18 @@ serviceAVMProtocol:
     node: 30914
 
 deployment:
+  # The image's own start script, without its fast catchup (and without kmd): an archival
+  # node has to fetch every block from the first one.
+  command:
+    - /bin/bash
+    - -ec
+    - |
+      cp --update=none config.json data/config.json
+      cp -f genesis/aramidmain/genesis.json data/genesis.json
+      cp -f consensus.json data/consensus.json
+      trap 'goal node stop || true; exit 0' TERM INT
+      goal node start
+      while :; do date; goal node status || true; sleep 600 & wait $!; done
   resources:
     requests:
       memory: "1000Mi"

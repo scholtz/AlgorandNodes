@@ -76,6 +76,10 @@ spec:
           {{- if (eq .Values.debug true) }}
           command: ['/bin/bash', '-ec', 'while :; do date; sleep 60 ; done']
           {{- end }}
+          {{- if and (eq .Values.debug false) .Values.deployment.command }}
+          command:
+            {{- toYaml .Values.deployment.command | nindent 12 }}
+          {{- end }}
           {{- if (eq .Values.debug false) }}
           startupProbe:
             exec:

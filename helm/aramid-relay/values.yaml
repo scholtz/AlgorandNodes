@@ -110,6 +110,8 @@ deployment:
   image: scholtz2/aramid-algo-node
   ## @param deployment.tag Image tag
   tag: v5.1.1-stable
+  ## @param deployment.command Optional command overriding the image entrypoint, which starts the node and then a fast catchup from a catchpoint. An archival node must not use fast catchup: it would miss all blocks before the catchpoint
+  command: []
   ## @param deployment.imagePullPolicy Image pull policy
   imagePullPolicy: IfNotPresent
   resources:

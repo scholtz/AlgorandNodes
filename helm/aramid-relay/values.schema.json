@@ -226,6 +226,12 @@
                     "description": "Image tag",
                     "default": "v4.3.0-stable"
                 },
+                "command": {
+                    "type": "array",
+                    "description": "Optional command overriding the image entrypoint, which starts the node and then a fast catchup from a catchpoint. An archival node must not use fast catchup: it would miss all blocks before the catchpoint",
+                    "default": [],
+                    "items": {}
+                },
                 "imagePullPolicy": {
                     "type": "string",
                     "description": "Image pull policy",
