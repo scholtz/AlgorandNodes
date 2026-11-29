@@ -125,6 +125,31 @@ entries:
     - https://scholtz.github.io/AlgorandNodes/helm/algorand-relay-4.0.2.tgz
     version: 4.0.2
   aramid-indexer:
+  - annotations:
+      artifacthub.io/links: |
+        - name: Aramid
+          url: https://aramid.finance
+        - name: Source
+          url: https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-indexer
+      artifacthub.io/signKey: |
+        fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
+        url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
+    apiVersion: v2
+    appVersion: 3.11.1
+    created: "2026-11-29T11:40:42.086727834Z"
+    description: Aramid indexer node for aramidmain-1.0 blockchain.
+    digest: c78d9a1260cf5ea08459769489f05da249e677f2413e8965f300d88f306fd33a
+    home: https://aramid.finance
+    maintainers:
+    - email: helm-aramid@biatec.io
+      name: Biatec
+    name: aramid-indexer
+    sources:
+    - https://github.com/scholtz/AlgorandNodes
+    type: application
+    urls:
+    - https://scholtz.github.io/AlgorandNodes/helm/aramid-indexer-3.11.2.tgz
+    version: 3.11.2
   - apiVersion: v2
     appVersion: 3.11.1
     created: "2026-11-22T21:34:25.518966524Z"
@@ -166,6 +191,31 @@ entries:
     - https://scholtz.github.io/AlgorandNodes/helm/aramid-indexer-1.0.0.tgz
     version: 1.0.0
   aramid-participation:
+  - annotations:
+      artifacthub.io/links: |
+        - name: Aramid
+          url: https://aramid.finance
+        - name: Source
+          url: https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-participation
+      artifacthub.io/signKey: |
+        fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
+        url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
+    apiVersion: v2
+    appVersion: 5.1.1
+    created: "2026-11-29T11:40:42.087194184Z"
+    description: Aramid participation node for aramidmain-1.0 blockchain.
+    digest: afceaa03dee1655d9e65cce02408eae645a0ba4e84653582d95f068228e52c3a
+    home: https://aramid.finance
+    maintainers:
+    - email: helm-aramid@biatec.io
+      name: Biatec
+    name: aramid-participation
+    sources:
+    - https://github.com/scholtz/AlgorandNodes
+    type: application
+    urls:
+    - https://scholtz.github.io/AlgorandNodes/helm/aramid-participation-5.1.2.tgz
+    version: 5.1.2
   - apiVersion: v2
     appVersion: 5.1.1
     created: "2026-11-29T11:02:36.01288633Z"
@@ -257,6 +307,31 @@ entries:
     - https://scholtz.github.io/AlgorandNodes/helm/aramid-participation-3.26.0.tgz
     version: 3.26.0
   aramid-relay:
+  - annotations:
+      artifacthub.io/links: |
+        - name: Aramid
+          url: https://aramid.finance
+        - name: Source
+          url: https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-relay
+      artifacthub.io/signKey: |
+        fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
+        url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
+    apiVersion: v2
+    appVersion: 5.1.1
+    created: "2026-11-29T11:40:42.087662187Z"
+    description: Aramid relay node for aramidmain-1.0 blockchain.
+    digest: 2762033fc5262a2b1c8ae7420345a9ef2dd5f683024bb5fac0b0091bf10dfc5a
+    home: https://aramid.finance
+    maintainers:
+    - email: helm-aramid@biatec.io
+      name: Biatec
+    name: aramid-relay
+    sources:
+    - https://github.com/scholtz/AlgorandNodes
+    type: application
+    urls:
+    - https://scholtz.github.io/AlgorandNodes/helm/aramid-relay-5.1.2.tgz
+    version: 5.1.2
   - apiVersion: v2
     appVersion: 5.1.1
     created: "2026-11-29T11:02:36.017560253Z"
@@ -511,4 +586,4 @@ entries:
     urls:
     - https://scholtz.github.io/AlgorandNodes/helm/voimain-relay-5.1.1.tgz
     version: 5.1.1
-generated: "2026-11-29T11:35:22.1627004Z"
+generated: "2026-11-29T11:40:42.085618852Z"
