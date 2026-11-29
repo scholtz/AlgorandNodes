@@ -435,56 +435,26 @@ f1=deployment.yaml
 sed -i "s~$base~$produce~g" $f1
 
 ################### HELM CHARTS
-cd $baseHelm/aramid-relay
-f1=Chart.yaml
-sed -i "s~$base~$produce~g" $f1
-f1=values.yaml
-sed -i "s~$base~$produce~g" $f1
-
-cd $baseHelm/aramid-participation
-f1=Chart.yaml
-sed -i "s~$base~$produce~g" $f1
-f1=values.yaml
-sed -i "s~$base~$produce~g" $f1
-
-
-cd $baseHelm/voimain-participation
-f1=Chart.yaml
-sed -i "s~$base~$produce~g" $f1
-f1=values.yaml
-sed -i "s~$base~$produce~g" $f1
-
-cd $baseHelm/algorand-participation
-f1=Chart.yaml
-sed -i "s~$base~$produce~g" $f1
-f1=values.yaml
-sed -i "s~$base~$produce~g" $f1
-
-cd $baseHelm/algorand-relay
-f1=Chart.yaml
-sed -i "s~$base~$produce~g" $f1
-f1=values.yaml
-sed -i "s~$base~$produce~g" $f1
-
-cd $baseHelm/voimain-relay
-# chart version follows the node version but must always increase, also after hand-bumped chart-only fixes
-cur=$(awk '/^version:/{print $2}' Chart.yaml)
-top=$(printf '%s
-%s
-' "$cur" "$produce" | sort -V | tail -1)
-if [ "$base" == "$produce" ]; then
-    # forced rebuild of the same version: the chart is already at this version
-    chartVersion=$cur
-elif [ "$top" == "$produce" ] && [ "$cur" != "$produce" ]; then
-    chartVersion=$produce
-else
-    chartVersion="${cur%.*}.$((${cur##*.}+1))"
-fi
-sed -i "s~^version: .*~version: ${chartVersion}~" Chart.yaml
-sed -i "s~^appVersion: .*~appVersion: \"${produce}\"~" Chart.yaml
-f1=values.yaml
-sed -i "s~$base~$produce~g" $f1
-sed -i "s~$base~$produce~g" values.schema.json
+# chart version follows the node version but must always increase, also after hand-bumped
+# chart-only fixes; only the version lines of Chart.yaml are touched, so other metadata
+# (home, maintainers, annotations) can never be changed by the version replacement
+for chart in aramid-relay aramid-participation voimain-participation algorand-participation algorand-relay voimain-relay; do
+    cd $baseHelm/$chart || exit 1
+    cur=$(awk '/^version:/{print $2}' Chart.yaml)
+    top=$(printf '%s\n%s\n' "$cur" "$produce" | sort -V | tail -1)
+    if [ "$base" == "$produce" ]; then
+        # forced rebuild of the same version: the chart is already at this version
+        chartVersion=$cur
+    elif [ "$top" == "$produce" ] && [ "$cur" != "$produce" ]; then
+        chartVersion=$produce
+    else
+        chartVersion="${cur%.*}.$((${cur##*.}+1))"
+    fi
+    sed -i "s~^version: .*~version: ${chartVersion}~" Chart.yaml
+    sed -i "s~^appVersion: .*~appVersion: \"${produce}\"~" Chart.yaml
+    sed -i "s~$base~$produce~g" values.yaml
+done
+sed -i "s~$base~$produce~g" $baseHelm/voimain-relay/values.schema.json
 
 # packaging and publishing of the charts is done by helm/publish.sh (gh-pages branch)
 

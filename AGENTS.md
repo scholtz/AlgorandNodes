@@ -43,7 +43,7 @@ Releases run in GitHub Actions, not on a server:
 
 1. Takes the version from `PRODUCE` or `latest-relay-version.sh`, compares it with `current-relay-version.txt`, and exits if they match.
 2. Copies each versioned script (also in AlgorandKMDServer, where it commits and pushes them) and builds and pushes the images.
-3. Runs `sed -i "s~$base~$produce~g"` over a hardcoded list of Kubernetes manifests and the helm `Chart.yaml` and `values.yaml` files.
+3. Runs `sed -i "s~$base~$produce~g"` over a hardcoded list of Kubernetes manifests and the helm `values.yaml` files. In each node chart's `Chart.yaml` it rewrites only the `version` and `appVersion` lines: `version` becomes the node version, or the next patch of the current chart version when that would not increase it (hand-bumped chart-only fixes stay monotonic).
 4. Writes the new version to `current-relay-version.txt` and commits and pushes with the message `cicd update from X to Y`.
 
 Chart signing: when the secret `HELM_GPG_PRIVATE_KEY` (armored private key; optional `HELM_GPG_PASSPHRASE`) is set, `helm/publish.sh` signs new packages, verifies them and publishes a `.prov` file next to each `.tgz`. The key must match `helm/pubkey.asc`, otherwise the publish fails. Already published versions are not re-signed.
@@ -66,6 +66,10 @@ Consequences for edits:
 - The `sed` replaces the old version string everywhere in the target files, so do not put unrelated text containing that version string in those files.
 - Do not run these scripts casually: they push to Docker Hub and to git. To try them, start the release workflow with `dry_run`.
 - Treat commits named `cicd update from ...` as bot-generated version bumps.
+
+## Artifact Hub
+
+The repository is `biatec-repo` on Artifact Hub (`helm/artifacthub-repo.yml`). The aramid charts carry `home`, `sources`, `maintainers` and `artifacthub.io/*` annotations (signing key, links) in `Chart.yaml` to support their official status; keep them when editing. The `artifacthub.io/signKey` fingerprint must match `helm/pubkey.asc`.
 
 ## Working notes
 
