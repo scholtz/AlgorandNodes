@@ -1,0 +1,32 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+apiVersion: v2
+appVersion: 3.11.1
+description: Algorand indexer (follower node, conduit, postgres and indexer API) for
+  the Algorand mainnet blockchain.
+name: algorand-indexer
+type: application
+version: 3.11.1
+
+...
+files:
+  algorand-indexer-3.11.1.tgz: sha256:a1d98745514ce4a4287f59b441ea13b0ba6964abf790e392769b5f150921bd2f
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrDBDJCRBZco5qVwP1IEUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3JnlkjiYYY0uaXq6prXcCoApZJUS8tSWvrxCJ2sUOPZBHMW
+IQTm0VqXb1sACoSXws5Zco5qVwP1IAAAmdcP/0MiCqnsV2M+6Dx3A+tTRFwdXS19
+yCyEAVeETr+gLLzro3CfZcvv4sVdQGfLgMGo3sLyawosNmj1CxWqX2jQ0ImZCeTX
+Zy4Z9Veyk/ObkqJ5R2X2R1cn0IktVfbmmyguaIzLRU6fuAKoOcVs8z+cP8BG8DD9
+8fb4btGfxUgjfXe/sCiY2crrmoqOWaznHt4e1lDVveKfrVUmcdc9G/aFiWbj4+R8
+MNOjcemjvjbpkmx7Sd+S2eL3TzF05QcUY/QNFsvdNJDV7gGny4Pjur3eehH6caNL
+gxc+m7JuOrWiFYjD+/OnJulFQytYc+gsnAozp5m32sZanm02isjmRfC0g6Ef83De
+qhCHwS4lCSnqQgIn+UOOyFAo/cmaswxzAobRxYvWixn6I3V5ciYSj7aPwAK08hh4
+bTQebEA/L96Cd2VOLQiF+I2zzVDX4ZpSnBRy+GTTNRmcA8IEnBTfjOEcd668O1SN
+ZsQmNZJxwxzVEBc0KiSsSpO22r+UAzs6h5LksGjIM2E26W7O/q09r+/jFke2FvXl
+B/gMxFe1ntb1gZivsAz5njuhxZ7QGeOB6/PUqUaQWAMGZFQLBNW2+DgTMOLfWQo7
+GRT1xPV0Y2jUsvdBTr6m+81N1Ck1cSKNEtKqcM2BFFxZpggANJwL+P58oJleGiha
+Jzy/GoFwst+9jGaE
+-----END PGP SIGNATURE-----

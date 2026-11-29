@@ -1,0 +1,31 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+apiVersion: v2
+appVersion: 5.1.1
+description: VOI participation node for voimain-1.0 blockchain.
+name: voimain-participation
+type: application
+version: 5.1.1
+
+...
+files:
+  voimain-participation-5.1.1.tgz: sha256:ce5da78cbab8f558986d0d8454ed6495e81a91f86b06146d74ab06e19cbfb6d6
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrDBDKCRBZco5qVwP1IEUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3JnWm7U59G+eg+3yoK/cYrUYteOlNT9Ze/bQpUDY3hW0ekW
+IQTm0VqXb1sACoSXws5Zco5qVwP1IAAAofkP/0ThLpUIsvzTMwXaEI8PJyJiKrZ5
+EF58hRUfT6DtknO3kc6bFmfzcfwJqWBHz2MD9XMFuEGHKmESScf6UAvqXGqZj8H7
+1rd47zCcIe7PGZI1tggC9XPLQrLEsbFKWlV6g3D5P4wh0qZ3JuOVI357koOru7ba
+/FlCZuwxftB0F/QDJK1rTgVNu1p3tlY2FS4HBxf5KuWLI6pNjCftbl7gESTmywg+
+s0PVGmlOPxbBXpD3+qQ0AB0Anv1z5nk2UbU+iG+HpYZR5n8AiB+w725WXPEdS4FD
+pI2wt5c27ueO0z+YwKyewkIGMijX/8JZjdbbZbbtOoC79q2vlB1xWJtkbZPp5TcI
+HiTnO0tITIe/ZIUKuCKirziPqQOg2CUpQkoK4yG3OtqjSc7dVm8dSfG7PmsTOoKe
+ICpZ/rib0b03SXphXzXdI3CIuXHSdvNto31cl1ntjmAj3Yu7aluA3bE/f93dCbj6
+UqUNuPv/LvfbMm+oIfu8MzkFYjZwveLVK2+nNQDhffQz29k0XFT+HyGyr5vigo55
+WRyu1yAXZjkk+u0Dsp1PIuOxT56/Hlzi/MdiIrutohFvnmzT1OYN+PZpIvNv1HmP
+WVbQTQMmPkN2VHuWnKcXF56EMwVxAF7q9xcpWb8KIpZvtlvkrv/OLQSBiTyCapHA
+GNQwL08i9XW3sHFe
+-----END PGP SIGNATURE-----

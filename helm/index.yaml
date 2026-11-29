@@ -3,10 +3,10 @@ entries:
   algorand-indexer:
   - apiVersion: v2
     appVersion: 3.11.1
-    created: "2026-11-22T19:10:28.782290268Z"
+    created: "2026-11-29T11:47:22.373035476Z"
     description: Algorand indexer (follower node, conduit, postgres and indexer API)
       for the Algorand mainnet blockchain.
-    digest: 91a69175c6d6c149e384328e3b979614ee0f01e5591d0524a01fb95ddd5bdab9
+    digest: a1d98745514ce4a4287f59b441ea13b0ba6964abf790e392769b5f150921bd2f
     name: algorand-indexer
     type: application
     urls:
@@ -15,9 +15,9 @@ entries:
   algorand-participation:
   - apiVersion: v2
     appVersion: 5.1.1
-    created: "2026-11-29T11:02:35.997442037Z"
+    created: "2026-11-29T11:47:22.373456563Z"
     description: Algorand participation node for mainnet-1.0 blockchain.
-    digest: 6bc58492bc36efb9cb06a9f1b1b6961e55e6586e5d2c9771601bb251577882fc
+    digest: d7efd167e2c01e0250c29f7cb96d9f654173232876fb0b6c0ebf2af3f478d57f
     name: algorand-participation
     type: application
     urls:
@@ -86,9 +86,9 @@ entries:
   algorand-relay:
   - apiVersion: v2
     appVersion: 5.1.1
-    created: "2026-11-29T11:02:36.003962523Z"
+    created: "2026-11-29T11:47:22.373846954Z"
     description: Algorand relay node for mainnet-1.0 blockchain.
-    digest: 751cc34739425af04ac5116780755ed72552098febea50a07d29e6baf73d11a5
+    digest: 88a6ddfcdb86fffc0f338116e77dee98b4ab0836c5ec4398e9a6c1d2137eb87e
     name: algorand-relay
     type: application
     urls:
@@ -435,10 +435,10 @@ entries:
   voimain-indexer:
   - apiVersion: v2
     appVersion: 3.11.1
-    created: "2026-11-22T19:10:28.924088781Z"
+    created: "2026-11-29T11:47:22.374607075Z"
     description: Voi indexer (follower node, conduit, postgres and indexer API) for
       the Voi mainnet blockchain.
-    digest: c599373b39423921af5c13c9ea8fcd36c231c0af56646953a208fed79d435b7a
+    digest: 2c13f8ec602133df805f1401c4c4eb777002a0f688314313cf126fa838ee939a
     name: voimain-indexer
     type: application
     urls:
@@ -447,9 +447,9 @@ entries:
   voimain-participation:
   - apiVersion: v2
     appVersion: 5.1.1
-    created: "2026-11-29T11:02:36.021048114Z"
+    created: "2026-11-29T11:47:22.374930326Z"
     description: VOI participation node for voimain-1.0 blockchain.
-    digest: a5dda3b0923adce74e1b2c3ad5f3c55522b8ce2990fc22839b009e7cc65e1162
+    digest: ce5da78cbab8f558986d0d8454ed6495e81a91f86b06146d74ab06e19cbfb6d6
     name: voimain-participation
     type: application
     urls:
@@ -546,4 +546,4 @@ entries:
     urls:
     - https://scholtz.github.io/AlgorandNodes/helm/voimain-relay-5.1.1.tgz
     version: 5.1.1
-generated: "2026-11-29T11:44:08.056647933Z"
+generated: "2026-11-29T11:47:22.372055218Z"

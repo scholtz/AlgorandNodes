@@ -1,0 +1,31 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+apiVersion: v2
+appVersion: 5.1.1
+description: Algorand participation node for mainnet-1.0 blockchain.
+name: algorand-participation
+type: application
+version: 5.1.1
+
+...
+files:
+  algorand-participation-5.1.1.tgz: sha256:d7efd167e2c01e0250c29f7cb96d9f654173232876fb0b6c0ebf2af3f478d57f
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrDBDJCRBZco5qVwP1IEUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3JnF6gTZto6b4XH8Y+p8G9x9GR9QH7sZsBYS4jJ4DEPW/QW
+IQTm0VqXb1sACoSXws5Zco5qVwP1IAAA1UoQAJWYcXIBXGfdwl7xOXRob04NYlo1
+O2x4WmL50BkH3cU1QvfpN9WZI6PZxO11okgo0f6LDu5dU6gStZn10lvqOXCPIg5c
+ecVF5cdzGKU9af/jUru/pZZB/Ad/9JtiKXXSzobYprmXJbkKrtsNLaswi3GJwy7k
+cueypwhmkBWuP2/jUyOsJdLT5f1azJYAsUgsxd9SL2SIt3xnE2NL+ADLLtjmyOI5
+6nr17jn7MbHt+cqDxksnF9nb4I9IXcQF9ELcu1fWRjnbaEs6pWE7sxHjydfhJgOr
+KE15nRxEoF6Dg5W0O9qHoxkMTUImDA1OT4HCPg1RnZ7nDgV90dD2DYLMBTqnWWn7
+HOsW0HEVOqqJ6KnxqaqKIFObud/loib09mCnpZNCg2h/jUdPdaNR+pItho7uR8N1
+2HN1eKIRJgNq2OxZea9CHrCdMM3l3c8VU9MowZnB8ERGr2rKgvaMrrP3lnueIRR1
+Y3LG14aeIYpGht15kGf7gURMHln3ioy10LSY5cv3z9Nwt2l2fCRGrY6x2VVH2arG
+NO3vp6DjoZ1dMWgiIfUtFsJchJTm2L3ndfEIEoJc4xSEptam79Ep1/igaFyZN2MX
+wsN+VfkweNy0PTp1ntgRZXfsBjjFiqdeVSyP30pAVpste26hkd6ydok2TXfA+fTC
+dZfc8IYrWxvzSzlg
+-----END PGP SIGNATURE-----

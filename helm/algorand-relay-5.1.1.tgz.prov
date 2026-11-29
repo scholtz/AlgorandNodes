@@ -1,0 +1,31 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+apiVersion: v2
+appVersion: 5.1.1
+description: Algorand relay node for mainnet-1.0 blockchain.
+name: algorand-relay
+type: application
+version: 5.1.1
+
+...
+files:
+  algorand-relay-5.1.1.tgz: sha256:88a6ddfcdb86fffc0f338116e77dee98b4ab0836c5ec4398e9a6c1d2137eb87e
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrDBDJCRBZco5qVwP1IEUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3JnFRHyUSbEUtCg/jTNt5gj9txDQNygdIgnnjzRdECU8l4W
+IQTm0VqXb1sACoSXws5Zco5qVwP1IAAAcscP/3V9500P9yudHRCwPe5KtaSRKylo
+FtetL1ZXt+nluIoXj3J4k7dh2N11gLJMLYrX1oonqwNxZGRLan1bCUtBf+XAqjg+
+dsuoyIaPoEhVr+/4tH3d2Tcu9JAx3a2kmuKCJnvPb2SFNIP4ciQT/q+0Mg8Pw2wy
+YhPJ4nYG2pV+MJpx5uNgVjCbWskUT0ZTKB9Lv7M6Gc4AAupkkR6heUgb/NFAA+gN
+zaXjKCPn61Ol3YvXPdqjkLsFY7fMAXKLS3eRcx1B8jSok2uTOZIg8XWU5XjTVUDB
+ONQwExj6LVoiJemCDrLOrtu2aQ0ISjQ4JYxxDuhKhlOcBizYs6q+mXgFUF6ikbqi
+nr083hAZel7dtBbxXNfZlJSifMdN+75vbyny2kAC7bMOqWulHDuuWM9N1c9ZdFhM
+wky9v0ZWL8Pz5nAk6Qr0Alx0ZV+XA5YccRJny5I+3r9eGrlIk38dssPk/qiKVxMs
+qNgvQmYs1ELS5eBrjKLThpM+BS98RY1Qze1k07oD9e+tWnJz/3EoRLr9W35J64vp
+2+jasEo7CVjJMg76CgZTIkQ95cCzg3BwfX5EFPsfQpPGmXQ3bg81ecPTxwDqIgcq
++CJ1HJZLguaqP9BeLmN1STxek0dGPUS4Ho9f+Y0VMt1dPtRG/Ap1zAArAOeXQFQ3
+nfOON+NEDsh0gwOD
+-----END PGP SIGNATURE-----
