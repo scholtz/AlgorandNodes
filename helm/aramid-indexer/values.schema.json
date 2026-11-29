@@ -652,7 +652,9 @@
                     "type": "array",
                     "description": "Optional command overriding the image entrypoint. Empty: the image starts its own script (/data/run.sh, through bash)",
                     "default": [],
-                    "items": {}
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "genesis": {
                     "type": "string",

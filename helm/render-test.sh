@@ -94,4 +94,18 @@ for chart in aramid-indexer voimain-indexer algorand-indexer; do
     done
     render "$chart" --set nodeName=n1 --set pvDB.hostPath=/mnt/x/db --set pvcDB.accessMode=ReadWriteOncePod
 done
+# the indexer API container: started directly by the two charts whose image script cannot be
+# executed as it is, by the image entrypoint in the aramid chart
+for chart in voimain-indexer algorand-indexer; do
+    out=$(helm template test "$chart")
+    if ! grep -q -- '- "exec algorand-indexer daemon"' <<< "$out"; then
+        echo "::error::$chart: the default command of the indexer container is missing"
+        exit 1
+    fi
+done
+out=$(helm template test aramid-indexer)
+if grep -q 'algorand-indexer daemon' <<< "$out"; then
+    echo "::error::aramid-indexer: the indexer container must use the image entrypoint by default"
+    exit 1
+fi
 echo "all renders as expected"

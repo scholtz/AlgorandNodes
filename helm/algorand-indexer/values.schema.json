@@ -656,7 +656,7 @@
                 },
                 "command": {
                     "type": "array",
-                    "description": "Command of the indexer container. The default starts the daemon directly, so that a stop signal reaches it and a crash ends the container; it also works with images whose /app/run.sh cannot be executed directly (no interpreter line, \"exec format error\"). Empty: the image entrypoint",
+                    "description": "Command of the indexer container. The default starts the daemon directly, so that a stop signal reaches it and a crash ends the container; it also works with images whose /app/run.sh cannot be executed directly (no interpreter line, \"exec format error\"). Empty: the image entrypoint. An upgrade with --reuse-values keeps the values of the old release and so does not get this default: set it explicitly there",
                     "default": [
                         "/bin/bash",
                         "-c",
