@@ -34,6 +34,8 @@ publish() {
     git -C "$repoDir" worktree remove --force "$work" > /dev/null 2>&1 || true
     git -C "$repoDir" worktree add -q --detach "$work" "origin/$branch"
     mkdir -p "$work/helm"
+    rm -rf "$tmp/add"
+    mkdir -p "$tmp/add"
 
     local failed=0 added="" name version pkg
     for chartFile in "$repoDir"/helm/*/Chart.yaml; do
@@ -56,7 +58,7 @@ publish() {
             fi
             continue
         fi
-        helm package "$chartDir" -d "$work/helm" > /dev/null
+        helm package "$chartDir" -d "$tmp/add" > /dev/null
         added="$added $name-$version"
         echo "packaged $pkg"
     done
@@ -65,7 +67,14 @@ publish() {
     cp "$repoDir/helm/artifacthub-repo.yml" "$repoDir/helm/pubkey.asc" "$work/helm/"
 
     if [ "$added" != "" ]; then
-        (cd "$work/helm" && helm repo index --merge index.yaml --url "$url" .)
+        # only the new packages are indexed and merged into the published index, so the
+        # "created" timestamps and digests of the existing entries stay untouched
+        if [ -f "$work/helm/index.yaml" ]; then
+            helm repo index "$tmp/add" --merge "$work/helm/index.yaml" --url "$url"
+        else
+            helm repo index "$tmp/add" --url "$url"
+        fi
+        mv "$tmp/add"/*.tgz "$tmp/add/index.yaml" "$work/helm/"
     fi
 
     if [ $failed -ne 0 ]; then
