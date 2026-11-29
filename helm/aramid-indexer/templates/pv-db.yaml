@@ -14,11 +14,15 @@ spec:
               values:
                 - {{ .Values.nodeName }}
   {{- end }}
-  storageClassName: {{ .Values.pvcDB.storageClassName }}
+  storageClassName: {{ .Values.pvcDB.storageClassName | default "" | quote }}
+  persistentVolumeReclaimPolicy: Retain
   capacity:
     storage: {{ .Values.pvcDB.resources.requests.storage }}
   accessModes:
-    - ReadWriteOnce
+    - {{ .Values.pvcDB.accessMode | default "ReadWriteOnce" }}
   hostPath:
     path: {{ .Values.pvDB.hostPath }}
+    {{- with .Values.hostPathType }}
+    type: {{ . }}
+    {{- end }}
 {{- end }}

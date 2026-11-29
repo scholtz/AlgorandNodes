@@ -14,7 +14,7 @@ spec:
               operator: In
               values:
                 - {{ .Values.nodeName }}
-  storageClassName: {{ .Values.pvcRoot.storageClassName | quote }}
+  storageClassName: {{ .Values.pvcRoot.storageClassName | default "" | quote }}
   persistentVolumeReclaimPolicy: Retain
   capacity:
     storage: {{ .Values.pvcRoot.resources.requests.storage }}

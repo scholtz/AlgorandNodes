@@ -6,6 +6,10 @@
 ## @param debug Starts the image in bash mode and turns off the probes
 debug: false
 
+## @section Node configuration
+## @param configOverrides Settings merged over the config.json of the image at every start, for example {"Archival": true}; the result replaces config.json on the volume, hand edits there are lost. Emptying this value again leaves the last written file in place. Archival must be set before the first start (blocks that were already removed do not come back) and needs deployment.startupRequiresSync=false
+configOverrides: {}
+
 ## @section Prefix
 ## @param prefix Prefix identifier for the node, deployment, ingress, or other resources
 prefix: "voi-r-1-"
@@ -25,6 +29,13 @@ serviceAVMProtocol:
     node: 0
     ## @param serviceAVMProtocol.port.target Target port. Must match NetAddress in the node config.json
     target: 5010
+
+## @section Internal service for the gossip protocol
+serviceAVMInternal:
+  ## @param serviceAVMInternal.enabled Additional ClusterIP service for the gossip port that also routes to a relay which is not ready (still catching up). For nodes inside the cluster that fetch blocks from this relay, such as the follower node of an indexer; the main service stays gated by readiness
+  enabled: false
+  ## @param serviceAVMInternal.name Name of the service
+  name: 'voimain-avm-internal-service'
 
 ## @section Service for algod protocol
 serviceAlgodProtocol:
@@ -88,7 +99,7 @@ pvRoot:
   name: "voimain-relay-root-pv"
   ## @param pvRoot.hostPath Host path for the PV. When set, the PV is created and bound to the PVC
   hostPath: ""
-  ## @param pvRoot.hostPathType Type of the host path. "Directory" makes the pod wait until the directory exists (for example when its disk is not mounted) instead of creating it on the system disk
+  ## @param pvRoot.hostPathType Type of the host path. "Directory" makes the pod wait until the directory exists (for example when its disk is not mounted) instead of creating it on the system disk. Set it at the first install only: the source of an existing PersistentVolume cannot be changed
   hostPathType: ""
 
 ## @section Deployment details
@@ -119,8 +130,12 @@ deployment:
   imagePullPolicy: IfNotPresent
   ## @param deployment.terminationGracePeriodSeconds Time given to the node to stop cleanly
   terminationGracePeriodSeconds: 120
-  ## @param deployment.startupFailureThreshold Failed startup probes (10s apart) allowed before the node is restarted. A first sync from genesis can take many hours
+  ## @param deployment.startupRequiresSync The startup probe requires a synchronised node ("Sync Time: 0.0s"), so a node that does not catch up within deployment.startupFailureThreshold is restarted. With false it only checks that the node answers (deployment.startupAnswerFailureThreshold); use that for an archival node, whose first synchronisation has no upper limit
+  startupRequiresSync: true
+  ## @param deployment.startupFailureThreshold Failed startup probes (10s apart) allowed before the node is restarted, with deployment.startupRequiresSync=true. A first sync from genesis can take many hours
   startupFailureThreshold: 8640
+  ## @param deployment.startupAnswerFailureThreshold Failed startup probes (10s apart) allowed until the node answers, with deployment.startupRequiresSync=false. The default is an hour, because opening a large ledger after an unclean stop or an upgrade takes time; a node that stops answering later is restarted by the liveness probe
+  startupAnswerFailureThreshold: 360
   resources:
     requests:
       ## @param deployment.resources.requests.memory Requested memory

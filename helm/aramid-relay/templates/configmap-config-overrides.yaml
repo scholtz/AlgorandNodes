@@ -1,0 +1,8 @@
+{{- if .Values.configOverrides }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.prefix }}aramid-relay-config-overrides
+data:
+  config.json: {{ toJson .Values.configOverrides | quote }}
+{{- end }}

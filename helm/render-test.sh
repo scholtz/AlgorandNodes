@@ -1,0 +1,91 @@
+#!/bin/bash
+# Renders the charts with their optional features switched on, and with the keys that newer
+# chart versions added removed (what "helm upgrade --reuse-values" passes for an older release).
+# Run by .github/workflows/helm-charts.yml; needs helm. A template error fails the run.
+
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+render() {
+    echo "helm template $*"
+    helm template test "$@" > /dev/null
+}
+
+# must_fail "<text expected in the error>" <chart> [options]
+must_fail() {
+    local expected=$1 out
+    shift
+    echo "helm template $* (must be refused: $expected)"
+    if out=$(helm template test "$@" 2>&1); then
+        echo "::error::rendered although it must be refused: $*"
+        exit 1
+    fi
+    if ! grep -qF "$expected" <<< "$out"; then
+        echo "::error::refused for another reason than expected: $*"
+        echo "$out"
+        exit 1
+    fi
+}
+
+hostpath=(--set nodeName=n1 --set pvRoot.hostPath=/mnt/x --set pvRoot.hostPathType=Directory)
+
+render aramid-relay "${hostpath[@]}" --set serviceAVMProtocol.type=NodePort \
+    --set serviceAVMProtocol.externalTrafficPolicy=Local --set serviceAVMInternal.enabled=true \
+    --set configOverrides.Archival=true --set deployment.fastCatchup=false
+render aramid-relay --set debug=true --set deployment.fastCatchup=false
+render aramid-relay --set configOverrides=null --set serviceAVMInternal=null --set tolerations=null \
+    --set deployment.fastCatchup=null --set deployment.terminationGracePeriodSeconds=null \
+    --set deployment.startupFailureThreshold=null --set deployment.startupAnswerFailureThreshold=null \
+    --set pvRoot.hostPathType=null --set serviceAVMProtocol.externalTrafficPolicy=null
+render aramid-relay --set debug=null --set configOverrides.Archival=true --set deployment.fastCatchup=false
+out=$(helm template test aramid-relay --set debug=null --set deployment.fastCatchup=false)
+if ! grep -q "goal node start & wait" <<< "$out"; then
+    echo "::error::aramid-relay: fastCatchup=false without a debug value does not use the chart's start script"
+    exit 1
+fi
+must_fail "needs deployment.fastCatchup=false" aramid-relay --set configOverrides.Archival=true
+must_fail "needs deployment.fastCatchup=false" aramid-relay --set configOverrides.archival=true
+must_fail "nodeName must be set" aramid-relay --set pvRoot.hostPath=/mnt/x
+# without a host path an empty or missing class means the default class of the cluster: the
+# key is left out; a class name is always rendered as a string
+for chart in aramid-relay voimain-relay aramid-indexer voimain-indexer algorand-indexer; do
+    key=pvcRoot; [[ $chart == *-indexer ]] && key=pvcDB
+    for class in "" null; do
+        out=$(helm template test "$chart" --set "$key.storageClassName=$class")
+        if grep -q 'storageClassName: *$' <<< "$out" || grep -q 'storageClassName: ""' <<< "$out"; then
+            echo "::error::$chart: storage class '$class' without a host path must leave storageClassName out"
+            exit 1
+        fi
+    done
+    out=$(helm template test "$chart" --set-string "$key.storageClassName=123")
+    if ! grep -q 'storageClassName: "123"' <<< "$out"; then
+        echo "::error::$chart: a storage class name must be rendered as a string"
+        exit 1
+    fi
+done
+
+render voimain-relay "${hostpath[@]}" --set serviceAVMProtocol.type=NodePort \
+    --set serviceAVMProtocol.externalTrafficPolicy=Local --set serviceAVMInternal.enabled=true \
+    --set configOverrides.Archival=true --set deployment.startupRequiresSync=false
+render voimain-relay --set configOverrides=null --set serviceAVMInternal=null \
+    --set deployment.startupRequiresSync=null --set deployment.startupAnswerFailureThreshold=null \
+    --set pvRoot.hostPathType=null --set serviceAVMProtocol.externalTrafficPolicy=null
+must_fail "needs deployment.startupRequiresSync=false" voimain-relay --set configOverrides.Archival=true
+must_fail "nodeName must be set" voimain-relay --set pvRoot.hostPath=/mnt/x
+
+for chart in aramid-indexer voimain-indexer algorand-indexer; do
+    render "$chart" --set nodeName=n1 --set hostPathType=Directory --set pvDB.hostPath=/mnt/x/db \
+        --set pvConduit.hostPath=/mnt/x/conduit --set pvFollowNode.hostPath=/mnt/x/follow
+    render "$chart" --set hostPathType=null
+    # an empty or missing class of a host-path volume must be rendered as "", on both sides
+    for class in "" null; do
+        out=$(helm template test "$chart" --set nodeName=n1 --set pvDB.hostPath=/mnt/x/db \
+            --set "pvcDB.storageClassName=$class")
+        if [ "$(grep -c 'storageClassName: ""' <<< "$out")" != 2 ]; then
+            echo "::error::$chart: storage class '$class' of the host-path DB volume is not rendered as \"\""
+            exit 1
+        fi
+    done
+    render "$chart" --set nodeName=n1 --set pvDB.hostPath=/mnt/x/db --set pvcDB.accessMode=ReadWriteOncePod
+done
+echo "all renders as expected"

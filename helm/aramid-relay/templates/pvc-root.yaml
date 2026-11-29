@@ -7,7 +7,12 @@ spec:
   # bound to the volume of this release only, never to another volume of the same class
   volumeName: {{ .Values.prefix }}{{ .Values.pvRoot.name }}
   {{- end }}
+  {{- if .Values.pvRoot.hostPath }}
+  # quoted: an empty class must stay "" to match the volume, not become the default class
+  storageClassName: {{ .Values.pvcRoot.storageClassName | default "" | quote }}
+  {{- else if .Values.pvcRoot.storageClassName }}
   storageClassName: {{ .Values.pvcRoot.storageClassName | quote }}
+  {{- end }}
   accessModes:
     - {{ .Values.pvcRoot.accessMode }}
   resources:

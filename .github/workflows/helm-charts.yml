@@ -25,8 +25,10 @@ on:
 permissions:
   contents: write
 
+# Pull request runs publish nothing and get a group of their own: in a shared group a queued
+# pull request run would replace a pending publish run of main.
 concurrency:
-  group: helm-charts
+  group: helm-charts-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
   cancel-in-progress: false
 
 jobs:
@@ -38,6 +40,11 @@ jobs:
 
       - name: Lint
         run: helm lint --quiet helm/*/
+
+      # Lint only renders the defaults: render the optional branches of the templates too, and
+      # once the way "helm upgrade --reuse-values" sees an older release (new keys missing).
+      - name: Render non-default options
+        run: bash helm/render-test.sh
 
       - name: Package and publish
         env:

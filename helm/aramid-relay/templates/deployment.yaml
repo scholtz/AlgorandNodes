@@ -1,4 +1,9 @@
-
+{{- /* algod reads the keys of config.json without regard to case */}}
+{{- range $key, $value := (.Values.configOverrides | default dict) }}
+{{- if and (eq (lower $key) "archival") (eq (toString $value) "true") (ne (toString $.Values.deployment.fastCatchup) "false") }}
+{{- fail "configOverrides.Archival needs deployment.fastCatchup=false: after a fast catchup the node has no blocks older than the catchpoint" }}
+{{- end }}
+{{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -13,6 +18,10 @@ spec:
       {{ .Values.deployment.label.key }}: {{ .Values.prefix }}{{ .Values.deployment.label.value }}
   template:
     metadata:
+      {{- if .Values.configOverrides }}
+      annotations:
+        checksum/config-overrides: {{ toJson .Values.configOverrides | sha256sum }}
+      {{- end }}
       labels:
         {{ .Values.deployment.label.key }}: {{ .Values.prefix }}{{ .Values.deployment.label.value }}
     spec:
@@ -26,11 +35,51 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      terminationGracePeriodSeconds: 3
+      {{- $grace := 3 }}
+      {{- if not (kindIs "invalid" .Values.deployment.terminationGracePeriodSeconds) }}
+      {{- $grace = int .Values.deployment.terminationGracePeriodSeconds }}
+      {{- end }}
+      {{- if and (not .Values.debug) (not (ne (toString .Values.deployment.fastCatchup) "false")) }}
+      {{- $grace = max $grace 120 }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ $grace }}
       securityContext:
         fsGroup: 1000
         runAsUser: 1000
         runAsGroup: 1000
+      {{- if .Values.configOverrides }}
+      initContainers:
+        # config.json is rebuilt at every start: the config of the image with the overrides on top
+        - name: config
+          image: {{ .Values.deployment.image }}:{{ .Values.deployment.tag }}
+          imagePullPolicy: {{ .Values.deployment.imagePullPolicy }}
+          command:
+            - /bin/bash
+            - -ec
+            - |
+              cd /app
+              jq -s '.[0] * .[1]' config.json /overrides/config.json > data/config.json.new
+              mv data/config.json.new data/config.json
+          resources:
+            requests:
+              memory: 16Mi
+              cpu: 10m
+            limits:
+              memory: 128Mi
+              cpu: 500m
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: {{ .Values.prefix }}{{ .Values.pvcRoot.name }}
+              mountPath: /app/data
+            - name: config-overrides
+              mountPath: /overrides
+      {{- end }}
       containers:
         - name: aramid-relay-mainnet
           image: {{ .Values.deployment.image }}:{{ .Values.deployment.tag }}
@@ -42,10 +91,33 @@ spec:
             limits:
               memory: {{ .Values.deployment.resources.limits.memory }}
               cpu: {{ .Values.deployment.resources.limits.cpu }}
-          {{- if (eq .Values.debug true) }}
+          {{- if .Values.debug }}
           command: ['/bin/bash', '-ec', 'while :; do date; sleep 60 ; done']
           {{- end }}
-          {{- if (eq .Values.debug false) }}
+          {{- if and (not .Values.debug) (not (ne (toString .Values.deployment.fastCatchup) "false")) }}
+          # the start script of the image (docker/algod-relay/aramidmain/context-aramid/run.sh)
+          # without its fast catchup and without kmd: keep the two in step. It ends, and with
+          # it the container, when algod is gone
+          command:
+            - /bin/bash
+            - -ec
+            - |
+              [ -f data/config.json ] || cp config.json data/config.json
+              cp -f genesis/aramidmain/genesis.json data/genesis.json
+              cp -f consensus.json data/consensus.json
+              trap 'goal node stop || true; exit 0' TERM INT
+              # in the background: bash handles a signal only between foreground commands
+              goal node start & wait $!
+              n=0
+              while kill -0 "$(cat data/algod.pid 2>/dev/null)" 2>/dev/null; do
+                [ $((n % 60)) -eq 0 ] && { date; goal node status || true; }
+                n=$((n + 1)); sleep 10 & wait $!
+              done
+              [ -f /tmp/stopping ] && exit 0
+              echo "algod is not running any more"; exit 1
+          {{- end }}
+          {{- if (not .Values.debug) }}
+          {{- if ne (toString .Values.deployment.fastCatchup) "false" }}
           startupProbe:
             exec:
               command:
@@ -53,7 +125,23 @@ spec:
                 - /app/health.sh
             initialDelaySeconds: 10
             periodSeconds: 10
-            failureThreshold: 1000
+            timeoutSeconds: 10
+            failureThreshold: {{ .Values.deployment.startupFailureThreshold | default 1000 }}
+          {{- else }}
+          # only checks that the node answers: a node that is catching up is never restarted,
+          # a node that died is restarted within minutes
+          startupProbe:
+            exec:
+              command:
+                - /bin/bash
+                - -c
+                - goal node status > /dev/null
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 20
+            # time for algod to answer, not the time it may take to catch up
+            failureThreshold: {{ .Values.deployment.startupAnswerFailureThreshold | default 360 }}
+          {{- end }}
           readinessProbe:
             exec:
               command:
@@ -62,6 +150,7 @@ spec:
             initialDelaySeconds: 10
             timeoutSeconds: 10
             failureThreshold: 100
+          {{- if ne (toString .Values.deployment.fastCatchup) "false" }}
           livenessProbe:
             exec:
               command:
@@ -71,6 +160,30 @@ spec:
             timeoutSeconds: 10
             failureThreshold: 6
             terminationGracePeriodSeconds: 60
+          {{- else }}
+          livenessProbe:
+            exec:
+              command:
+                - /bin/bash
+                - -c
+                - goal node status > /dev/null
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 20
+            failureThreshold: 10
+          {{- end }}
+          {{- end }}
+          {{- if and (not .Values.debug) (not (ne (toString .Values.deployment.fastCatchup) "false")) }}
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - /bin/bash
+                  - -c
+                  # The marker tells the start script that the node was stopped from outside,
+                  # so that it ends with 0. That includes a kill after failed probes: those
+                  # are recorded in the events of the pod, not in the exit code.
+                  - touch /tmp/stopping; goal node stop || true
           {{- end }}
           ports:
             - containerPort: 14160
@@ -87,3 +200,8 @@ spec:
         - name: {{ .Values.prefix }}{{ .Values.pvcRoot.name }}
           persistentVolumeClaim:
             claimName: {{ .Values.prefix }}{{ .Values.pvcRoot.name }}
+        {{- if .Values.configOverrides }}
+        - name: config-overrides
+          configMap:
+            name: {{ .Values.prefix }}aramid-relay-config-overrides
+        {{- end }}
