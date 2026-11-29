@@ -82,4 +82,7 @@ jobs:
           fi
 
       - name: Publish helm charts
+        env:
+          HELM_GPG_PRIVATE_KEY: ${{ secrets.HELM_GPG_PRIVATE_KEY }}
+          HELM_GPG_PASSPHRASE: ${{ secrets.HELM_GPG_PASSPHRASE }}
         run: bash helm/publish.sh ${{ inputs.dry_run && '--no-push' || '' }}

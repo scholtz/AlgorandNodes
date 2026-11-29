@@ -46,6 +46,8 @@ Releases run in GitHub Actions, not on a server:
 3. Runs `sed -i "s~$base~$produce~g"` over a hardcoded list of Kubernetes manifests and the helm `Chart.yaml` and `values.yaml` files.
 4. Writes the new version to `current-relay-version.txt` and commits and pushes with the message `cicd update from X to Y`.
 
+Chart signing: when the secret `HELM_GPG_PRIVATE_KEY` (armored private key; optional `HELM_GPG_PASSPHRASE`) is set, `helm/publish.sh` signs new packages, verifies them and publishes a `.prov` file next to each `.tgz`. The key must match `helm/pubkey.asc`, otherwise the publish fails. Already published versions are not re-signed.
+
 `helm/publish.sh` packages every chart whose `name-version.tgz` is not on `gh-pages` yet, merges it into `index.yaml` there and pushes. It fails if the sources of an already published version differ from the published package.
 
 ## Which update script owns what

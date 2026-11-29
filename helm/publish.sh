@@ -7,6 +7,11 @@
 #
 # Usage: helm/publish.sh [--no-push]     --no-push = package and verify only, publish nothing
 #
+# Signing: when HELM_GPG_PRIVATE_KEY (ASCII armored private key, "gpg --armor --export-secret-keys")
+# is set, new packages are signed and a .prov provenance file is published next to each .tgz.
+# HELM_GPG_PASSPHRASE is needed only if the key has a passphrase. The key must be the one
+# published in helm/pubkey.asc. Without HELM_GPG_PRIVATE_KEY the packages are not signed.
+#
 # A published chart version is never overwritten. If the chart sources differ from the already
 # published package of the same version the script fails: bump "version" in Chart.yaml.
 
@@ -28,6 +33,38 @@ cleanup() {
     rm -rf "$tmp"
 }
 trap cleanup EXIT
+
+# prepares the signing key; fills the signArgs array passed to "helm package"
+signArgs=()
+setup_signing() {
+    if [ "${HELM_GPG_PRIVATE_KEY:-}" == "" ]; then
+        echo "HELM_GPG_PRIVATE_KEY is not set, charts are not signed"
+        return 0
+    fi
+    export GNUPGHOME="$tmp/gnupg"
+    mkdir -m 700 "$GNUPGHOME"
+    printf '%s\n' "$HELM_GPG_PRIVATE_KEY" | gpg --batch --quiet --import
+    local fpr uid
+    fpr=$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1 == "fpr" {print $10; exit}')
+    uid=$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1 == "uid" {print $10; exit}')
+    if [ "$fpr" == "" ] || [ "$uid" == "" ]; then
+        echo "::error::HELM_GPG_PRIVATE_KEY does not contain a private key"
+        return 1
+    fi
+    if ! gpg --batch --show-keys --with-colons "$repoDir/helm/pubkey.asc" | awk -F: '$1 == "fpr" {print $10}' | grep -qx "$fpr"; then
+        echo "::error file=helm/pubkey.asc::The signing key $fpr ($uid) is not the key published in helm/pubkey.asc. Update helm/pubkey.asc (gpg --armor --export) or the HELM_GPG_PRIVATE_KEY secret."
+        return 1
+    fi
+    # helm reads the legacy keyring format
+    printf '%s' "${HELM_GPG_PASSPHRASE:-}" > "$tmp/passphrase"
+    gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$tmp/passphrase" --export-secret-keys "$fpr" > "$tmp/secring.gpg"
+    gpg --batch --quiet --export "$fpr" > "$tmp/pubring.gpg"
+    signArgs=(--sign --key "$uid" --keyring "$tmp/secring.gpg")
+    if [ "${HELM_GPG_PASSPHRASE:-}" != "" ]; then
+        signArgs+=(--passphrase-file "$tmp/passphrase")
+    fi
+    echo "charts are signed with $fpr ($uid)"
+}
 
 publish() {
     git -C "$repoDir" fetch -q --depth 1 origin "+refs/heads/$branch:refs/remotes/origin/$branch"
@@ -58,7 +95,10 @@ publish() {
             fi
             continue
         fi
-        helm package "$chartDir" -d "$tmp/add" > /dev/null
+        helm package "$chartDir" -d "$tmp/add" "${signArgs[@]}" > /dev/null
+        if [ ${#signArgs[@]} -gt 0 ]; then
+            helm verify "$tmp/add/$pkg" --keyring "$tmp/pubring.gpg" > /dev/null
+        fi
         added="$added $name-$version"
         echo "packaged $pkg"
     done
@@ -74,7 +114,7 @@ publish() {
         else
             helm repo index "$tmp/add" --url "$url"
         fi
-        mv "$tmp/add"/*.tgz "$tmp/add/index.yaml" "$work/helm/"
+        mv "$tmp/add"/*.tgz* "$tmp/add/index.yaml" "$work/helm/"
     fi
 
     if [ $failed -ne 0 ]; then
@@ -97,6 +137,8 @@ publish() {
         echo "Published helm charts:${added:- repository metadata only}" >> "$GITHUB_STEP_SUMMARY"
     fi
 }
+
+setup_signing
 
 # the push is retried from a fresh copy of the branch when another run published in the meantime
 for attempt in 1 2 3; do
