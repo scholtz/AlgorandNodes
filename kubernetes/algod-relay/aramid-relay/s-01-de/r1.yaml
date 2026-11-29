@@ -8,13 +8,21 @@ prefix: "s-01-de-"
 # the pod a node selector, so the relay stays on this server when the cluster gets more nodes.
 nodeName: "s-01-de"
 
+# Archival: the relay keeps every block, because the indexer on this server reads the whole
+# chain from it (kubernetes/indexer/aramid-indexer/s-01-de). This must be set before the first
+# start, which is why the archival relay got a data directory and volume names of its own.
+configOverrides:
+  Archival: true
+
 pvRoot:
-  hostPath: "/mnt/nvme1/aramid-relay"
+  name: "aramid-relay-archival-root-pv"
+  hostPath: "/mnt/nvme1/aramid-relay-archival"
   # The pod waits when the directory is missing (drive not mounted) instead of filling the
   # system disk.
   hostPathType: "Directory"
 
 pvcRoot:
+  name: "aramid-relay-archival-root-pvc"
   # Only a name that ties claim and volume together: no provisioner, no StorageClass object.
   storageClassName: "hostpath-s-01-de-nvme1"
   resources:
@@ -30,6 +38,9 @@ serviceAVMProtocol:
   # Local: the relay sees the address of each peer (connection limits per address), and with
   # more servers in the cluster only the one running the relay answers on the port.
   externalTrafficPolicy: "Local"
+  # Reachable while it is still catching up, so the follower node of the indexer can fetch the
+  # blocks the relay already has.
+  publishNotReadyAddresses: true
   port:
     node: 30914
 

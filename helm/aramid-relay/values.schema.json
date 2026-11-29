@@ -32,6 +32,11 @@
             "description": "Starts the image in bash mode and turns off the liveness probes",
             "default": false
         },
+        "configOverrides": {
+            "type": "object",
+            "description": "Settings merged into config.json of the node on the volume at every start, for example {\"Archival\": true}. Archival must be set before the first start: blocks that were already removed do not come back",
+            "default": {}
+        },
         "prefix": {
             "type": "string",
             "description": "Prefix identifier for the node, deployment, ingress, or other resources",
@@ -54,6 +59,11 @@
                     "type": "string",
                     "description": "External traffic policy of a NodePort or LoadBalancer service. \"Local\" keeps the address of the connecting peer and answers only on the node the relay runs on",
                     "default": ""
+                },
+                "publishNotReadyAddresses": {
+                    "type": "boolean",
+                    "description": "Route to the relay also while it is not ready (still catching up), so that other nodes can fetch the blocks it already has",
+                    "default": false
                 },
                 "port": {
                     "type": "object",

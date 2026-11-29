@@ -13,6 +13,10 @@ spec:
       {{ .Values.deployment.label.key }}: {{ .Values.prefix }}{{ .Values.deployment.label.value }}
   template:
     metadata:
+      {{- if .Values.configOverrides }}
+      annotations:
+        checksum/config-overrides: {{ toJson .Values.configOverrides | sha256sum }}
+      {{- end }}
       labels:
         {{ .Values.deployment.label.key }}: {{ .Values.prefix }}{{ .Values.deployment.label.value }}
     spec:
@@ -31,6 +35,33 @@ spec:
         fsGroup: 1000
         runAsUser: 1000
         runAsGroup: 1000
+      {{- if .Values.configOverrides }}
+      initContainers:
+        # same preparation as the image does on its first start, then the overrides on top
+        - name: config
+          image: {{ .Values.deployment.image }}:{{ .Values.deployment.tag }}
+          imagePullPolicy: {{ .Values.deployment.imagePullPolicy }}
+          command:
+            - /bin/bash
+            - -ec
+            - |
+              cd /app
+              cp --update=none config.json data/config.json
+              jq -s '.[0] * .[1]' data/config.json /overrides/config.json > data/config.json.new
+              mv data/config.json.new data/config.json
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: {{ .Values.prefix }}{{ .Values.pvcRoot.name }}
+              mountPath: /app/data
+            - name: config-overrides
+              mountPath: /overrides
+      {{- end }}
       containers:
         - name: aramid-relay-mainnet
           image: {{ .Values.deployment.image }}:{{ .Values.deployment.tag }}
@@ -87,3 +118,8 @@ spec:
         - name: {{ .Values.prefix }}{{ .Values.pvcRoot.name }}
           persistentVolumeClaim:
             claimName: {{ .Values.prefix }}{{ .Values.pvcRoot.name }}
+        {{- if .Values.configOverrides }}
+        - name: config-overrides
+          configMap:
+            name: {{ .Values.prefix }}relay-config-overrides
+        {{- end }}

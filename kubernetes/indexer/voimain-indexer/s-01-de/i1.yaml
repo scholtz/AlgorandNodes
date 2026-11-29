@@ -1,0 +1,74 @@
+# Voi mainnet indexer on server s-01-de (chart helm/voimain-indexer): postgres, follower node,
+# conduit and the indexer API. Data on the first NVMe data drive, the other one than the
+# relay of this network uses. Deployed by the `apps` playbook of the infra repository, which
+# reads this file from `main` (see README.md in this directory). Image tags: chart defaults.
+
+prefix: "s-01-de-"
+
+# The three data directories exist on this server only: each volume carries a node affinity for
+# it, and the database, follower node and conduit pods follow their volume. The indexer API pods
+# have no volume and may run on any server of the cluster.
+nodeName: "s-01-de"
+# A pod waits when its directory is missing (drive not mounted) instead of filling the system
+# disk.
+hostPathType: "Directory"
+
+# The storage class is only a name that ties each claim to its volume: no provisioner.
+# Sizes are nominal: a host path is not limited by them.
+pvDB:
+  hostPath: "/mnt/nvme1/voimain-indexer/db"
+pvcDB:
+  storageClassName: "hostpath-s-01-de-nvme1"
+  resources:
+    requests:
+      storage: 500Gi
+
+pvConduit:
+  hostPath: "/mnt/nvme1/voimain-indexer/conduit"
+pvcConduit:
+  storageClassName: "hostpath-s-01-de-nvme1"
+
+pvFollowNode:
+  hostPath: "/mnt/nvme1/voimain-indexer/follow"
+pvcFollowNode:
+  storageClassName: "hostpath-s-01-de-nvme1"
+  resources:
+    requests:
+      storage: 50Gi
+
+# The follower node takes its blocks from our own relay on this server and from nowhere else:
+# the relay is its only peer and the DNS bootstrap of the network is switched off. The relay is
+# archival, and the indexer cannot get ahead of it.
+deploymentFollowerNode:
+  command:
+    - /bin/bash
+    - -ec
+    - |
+      cat > data/config.json <<'JSON'
+      {
+        "Version": 33,
+        "EndpointAddress": "0.0.0.0:8080",
+        "DNSBootstrapID": "",
+        "CatchupParallelBlocks": 64,
+        "MaxAcctLookback": 1024,
+        "EnableFollowMode": true
+      }
+      JSON
+      cp -f voimain/genesis.json data/genesis.json
+      trap 'goal node stop || true; exit 0' TERM INT
+      goal node start -p s-01-de-voimain-avm-protocol-service.voimain-relay.svc.cluster.local:5010
+      while :; do date; goal node status || true; sleep 600 & wait $!; done
+
+deploymentDB:
+  resources:
+    requests:
+      memory: "2000Mi"
+      cpu: "500m"
+    limits:
+      memory: "16000Mi"
+      cpu: "8000m"
+
+# The API is reachable inside the namespace only. The database password and the API tokens are
+# still the chart defaults: they must be replaced before the API gets a public address.
+ingress:
+  enabled: false

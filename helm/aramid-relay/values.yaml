@@ -21,6 +21,10 @@ image:
 ## @param debug Starts the image in bash mode and turns off the liveness probes
 debug: false
 
+## @section Node configuration
+## @param configOverrides Settings merged into config.json of the node on the volume at every start, for example {"Archival": true}. Archival must be set before the first start: blocks that were already removed do not come back
+configOverrides: {}
+
 ## @section Prefix
 ## @param prefix Prefix identifier for the node, deployment, ingress, or other resources
 prefix: "r-1-"
@@ -33,6 +37,8 @@ serviceAVMProtocol:
   type: "LoadBalancer"
   ## @param serviceAVMProtocol.externalTrafficPolicy External traffic policy of a NodePort or LoadBalancer service. "Local" keeps the address of the connecting peer and answers only on the node the relay runs on
   externalTrafficPolicy: ""
+  ## @param serviceAVMProtocol.publishNotReadyAddresses Route to the relay also while it is not ready (still catching up), so that other nodes can fetch the blocks it already has
+  publishNotReadyAddresses: false
   port:
     ## @param serviceAVMProtocol.port.service Service port
     service: 14160

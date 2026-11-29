@@ -15,10 +15,14 @@ spec:
                 - {{ .Values.nodeName }}
   {{- end }}
   storageClassName: {{ .Values.pvcConduit.storageClassName }}
+  persistentVolumeReclaimPolicy: Retain
   capacity:
     storage: {{ .Values.pvcConduit.resources.requests.storage }}
   accessModes:
     - ReadWriteOnce
   hostPath:
     path: {{ .Values.pvConduit.hostPath }}
+    {{- with .Values.hostPathType }}
+    type: {{ . }}
+    {{- end }}
 {{- end }}

@@ -17,6 +17,11 @@
             "description": "Hostname of the node the optional hostPath persistent volumes are bound to",
             "default": ""
         },
+        "hostPathType": {
+            "type": "string",
+            "description": "Type of the host paths. \"Directory\" makes a pod wait until its directory exists (for example when its disk is not mounted) instead of creating it on the system disk",
+            "default": ""
+        },
         "imagePullSecrets": {
             "type": "array",
             "description": "Image pull secrets applied to all pods",
