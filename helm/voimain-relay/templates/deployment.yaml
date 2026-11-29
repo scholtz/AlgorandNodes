@@ -1,3 +1,9 @@
+{{- /* algod reads the keys of config.json without regard to case */}}
+{{- range $key, $value := (.Values.configOverrides | default dict) }}
+{{- if and (eq (lower $key) "archival") (eq (toString $value) "true") (ne (toString $.Values.deployment.startupRequiresSync) "false") }}
+{{- fail "configOverrides.Archival needs deployment.startupRequiresSync=false: the first synchronisation of an archival node takes longer than the startup probe allows, and the node would be restarted in the middle of it" }}
+{{- end }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -44,6 +50,13 @@ spec:
               [ -f data/config.json ] || cp -R voimain/* data/
               jq -s '.[0] * .[1]' voimain/config.json /overrides/config.json > data/config.json.new
               mv data/config.json.new data/config.json
+          resources:
+            requests:
+              memory: 16Mi
+              cpu: 10m
+            limits:
+              memory: 128Mi
+              cpu: 500m
           securityContext:
             runAsUser: 1000
             runAsGroup: 1000

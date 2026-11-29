@@ -39,7 +39,7 @@ spec:
       {{- if not (kindIs "invalid" .Values.deployment.terminationGracePeriodSeconds) }}
       {{- $grace = int .Values.deployment.terminationGracePeriodSeconds }}
       {{- end }}
-      {{- if not (ne (toString .Values.deployment.fastCatchup) "false") }}
+      {{- if and (eq .Values.debug false) (not (ne (toString .Values.deployment.fastCatchup) "false")) }}
       {{- $grace = max $grace 120 }}
       {{- end }}
       terminationGracePeriodSeconds: {{ $grace }}
@@ -60,6 +60,13 @@ spec:
               cd /app
               jq -s '.[0] * .[1]' config.json /overrides/config.json > data/config.json.new
               mv data/config.json.new data/config.json
+          resources:
+            requests:
+              memory: 16Mi
+              cpu: 10m
+            limits:
+              memory: 128Mi
+              cpu: 500m
           securityContext:
             runAsUser: 1000
             runAsGroup: 1000

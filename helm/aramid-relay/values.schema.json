@@ -242,17 +242,17 @@
                     "default": true
                 },
                 "terminationGracePeriodSeconds": {
-                    "type": "integer",
-                    "description": "Seconds the node gets to stop before it is killed. With deployment.fastCatchup=false the chart stops the node cleanly and uses at least 120",
+                    "type": "number",
+                    "description": "Seconds until the pod is killed after it was told to stop. Only deployment.fastCatchup=false stops the node cleanly, and the chart then uses at least 120. With the image entrypoint (fastCatchup=true) nothing reacts to the stop signal, so a higher value only delays the kill",
                     "default": 3
                 },
                 "startupFailureThreshold": {
-                    "type": "integer",
-                    "description": "Failed startup probes (10s apart) allowed before the node is restarted. Used with deployment.fastCatchup=true",
+                    "type": "number",
+                    "description": "Failed startup probes (10s apart) allowed before the node is restarted, with deployment.fastCatchup=true. The image entrypoint has a limit of its own that this value cannot extend: it exits when the node is not synchronised about ten minutes after its start",
                     "default": 1000
                 },
                 "startupAnswerFailureThreshold": {
-                    "type": "integer",
+                    "type": "number",
                     "description": "Failed startup probes (10s apart) allowed until the node answers, with deployment.fastCatchup=false. The default is an hour, because opening a large ledger after an unclean stop or an upgrade takes time; a node that stops answering later is restarted by the liveness probe",
                     "default": 360
                 },

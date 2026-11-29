@@ -7,7 +7,7 @@
 debug: false
 
 ## @section Node configuration
-## @param configOverrides Settings merged over the config.json of the image at every start, for example {"Archival": true}; the result replaces config.json on the volume, hand edits there are lost. Emptying this value again leaves the last written file in place. Archival must be set before the first start: blocks that were already removed do not come back
+## @param configOverrides Settings merged over the config.json of the image at every start, for example {"Archival": true}; the result replaces config.json on the volume, hand edits there are lost. Emptying this value again leaves the last written file in place. Archival must be set before the first start (blocks that were already removed do not come back) and needs deployment.startupRequiresSync=false
 configOverrides: {}
 
 ## @section Prefix

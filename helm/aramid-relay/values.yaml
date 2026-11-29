@@ -117,9 +117,9 @@ deployment:
   tag: v5.1.1-stable
   ## @param deployment.fastCatchup Fast catchup. With true the image entrypoint runs: it jumps to the latest catchpoint when the node is behind, and the node is restarted when it is not synchronised (startup and liveness probes require "Sync Time: 0.0s"). With false the chart starts the node itself, without fast catchup and without kmd, and the probes only check that the node answers, so it synchronises block by block from where it is. Required for an archival node, and never switch an archival node back to true: the chart only refuses that while configOverrides still says Archival, it does not read config.json on the volume
   fastCatchup: true
-  ## @param deployment.terminationGracePeriodSeconds Seconds the node gets to stop before it is killed. With deployment.fastCatchup=false the chart stops the node cleanly and uses at least 120
+  ## @param deployment.terminationGracePeriodSeconds Seconds until the pod is killed after it was told to stop. Only deployment.fastCatchup=false stops the node cleanly, and the chart then uses at least 120. With the image entrypoint (fastCatchup=true) nothing reacts to the stop signal, so a higher value only delays the kill
   terminationGracePeriodSeconds: 3
-  ## @param deployment.startupFailureThreshold Failed startup probes (10s apart) allowed before the node is restarted. Used with deployment.fastCatchup=true
+  ## @param deployment.startupFailureThreshold Failed startup probes (10s apart) allowed before the node is restarted, with deployment.fastCatchup=true. The image entrypoint has a limit of its own that this value cannot extend: it exits when the node is not synchronised about ten minutes after its start
   startupFailureThreshold: 1000
   ## @param deployment.startupAnswerFailureThreshold Failed startup probes (10s apart) allowed until the node answers, with deployment.fastCatchup=false. The default is an hour, because opening a large ledger after an unclean stop or an upgrade takes time; a node that stops answering later is restarted by the liveness probe
   startupAnswerFailureThreshold: 360
