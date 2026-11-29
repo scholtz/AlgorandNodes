@@ -1,6 +1,6 @@
 # Regenerates README.md and values.schema.json of every chart from its values.yaml.
-# Run it in this directory after changing a values.yaml, then bump "version" in Chart.yaml and push
-# to main. Packaging and publishing (helm package, index.yaml) is done by GitHub Actions
+# Run it in this directory after changing a values.yaml, then push to main (do not change the
+# chart version). Packaging and publishing (helm package, index.yaml) is done by GitHub Actions
 # (.github/workflows/helm-charts.yml, helm/publish.sh) on the gh-pages branch.
 
 docker run -it -v "$(pwd)/algorand-relay:/app/data" scholtz2/readme-generator-for-helm:2.7.2 readme-generator -v data/values.yaml -s data/values.schema.json

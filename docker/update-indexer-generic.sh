@@ -106,17 +106,8 @@ if [ "$base" == "$produce" ]; then
 fi
 for chart in $charts; do
     cd $baseHelm/$chart || exit 1
-    # chart version follows the indexer version but must always increase, also after hand-bumped chart-only fixes
-    cur=$(awk '/^version:/{print $2}' Chart.yaml)
-    newv=${produce#v}
-    top=$(printf '%s
-%s
-' "$cur" "$newv" | sort -V | tail -1)
-    if [ "$top" == "$newv" ] && [ "$cur" != "$newv" ]; then
-        chartVersion=$newv
-    else
-        chartVersion="${cur%.*}.$((${cur##*.}+1))"
-    fi
+    # chart version and appVersion are always the indexer version
+    chartVersion=${produce#v}
     sed -i "s~^version: .*~version: ${chartVersion}~" Chart.yaml
     sed -i "s~^appVersion: .*~appVersion: '${produce#v}'~" Chart.yaml
     sed -i "s~$base~$produce~g" values.yaml

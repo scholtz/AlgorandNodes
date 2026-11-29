@@ -43,22 +43,33 @@ Releases run in GitHub Actions, not on a server:
 
 1. Takes the version from `PRODUCE` or `latest-relay-version.sh`, compares it with `current-relay-version.txt`, and exits if they match.
 2. Copies each versioned script (also in AlgorandKMDServer, where it commits and pushes them) and builds and pushes the images.
-3. Runs `sed -i "s~$base~$produce~g"` over a hardcoded list of Kubernetes manifests and the helm `values.yaml` files. In each node chart's `Chart.yaml` it rewrites only the `version` and `appVersion` lines: `version` becomes the node version, or the next patch of the current chart version when that would not increase it (hand-bumped chart-only fixes stay monotonic).
+3. Runs `sed -i "s~$base~$produce~g"` over a hardcoded list of Kubernetes manifests and the helm `values.yaml` files. In each node chart's `Chart.yaml` it rewrites only the `version` and `appVersion` lines, both to the node version.
 4. Writes the new version to `current-relay-version.txt` and commits and pushes with the message `cicd update from X to Y`.
 
-Chart signing: when the secret `HELM_GPG_PRIVATE_KEY` (armored private key; optional `HELM_GPG_PASSPHRASE`) is set, `helm/publish.sh` signs new packages, verifies them and publishes a `.prov` file next to each `.tgz`. The key must match `helm/pubkey.asc`, otherwise the publish fails. Already published versions are not re-signed.
+Chart signing: when the secret `HELM_GPG_PRIVATE_KEY` (armored private key; optional `HELM_GPG_PASSPHRASE`) is set, `helm/publish.sh` signs new packages, verifies them and publishes a `.prov` file next to each `.tgz`. The key must match `helm/pubkey.asc`, otherwise the publish fails. To sign an already published current version, recreate it with the `republish` input.
 
-`helm/publish.sh` packages every chart whose `name-version.tgz` is not on `gh-pages` yet, merges it into `index.yaml` there and pushes. It fails if the sources of an already published version differ from the published package.
+`helm/publish.sh` packages every chart whose `name-version.tgz` is not on `gh-pages` yet, merges it into `index.yaml` there and pushes. When the sources of a chart differ from its published package of the same version, it deletes and recreates that package (see the version rule below).
+
+## Chart version rule
+
+The `version` of every chart must ALWAYS equal the current algod version (node charts) or indexer version (indexer charts), the same as `appVersion`. Never bump a chart version by hand, not even a patch number, for chart-only changes, signing or metadata.
+
+To ship a chart change between two upstream releases, delete the current version and recreate it under the same version:
+
+- A change in templates, `values.yaml`, README or schema: push to `main`; `helm-charts.yml` detects the difference and recreates the published package.
+- A change only in `Chart.yaml` (metadata, annotations), or re-signing: not detected automatically; run the `Helm charts` workflow with the `republish` input set to the chart names (or `all`).
+
+Recreating changes the digest of that version; that is accepted. Older versions are never touched.
 
 ## Which update script owns what
 
 There are two automated release scripts (plus the manual `docker/update-aramid-indexer-chart.sh`, see below). Put version-bump logic in the script whose version the artifact tracks, never in the other one:
 
 - `docker/update-relay-generic.sh` (driven by `current-relay-version.txt`, the algod/node version) owns: relay, participation/KMD and follow-node images, the `kubernetes/algod-*` manifests and the node helm charts (`algorand-relay`, `algorand-participation`, `aramid-relay`, `aramid-participation`, `voimain-participation`, `voimain-relay`).
-- `docker/update-indexer-generic.sh` (driven by `current-indexer-version.txt`, the indexer version) owns: indexer images, `kubernetes/indexer/*` manifests and the indexer helm charts `voimain-indexer` and `algorand-indexer`. Their `Chart.yaml` `version` is set to the indexer version by the script, or to the next patch of the current chart version when that would not increase it (so hand-bumped chart-only fixes stay monotonic); `appVersion` is the indexer version. Never overwrite a published `.tgz`. The follower image tag in these charts is refreshed from `current-relay-version.txt` only when an indexer release runs, and the script also sets the follower node image tag from `current-relay-version.txt`.
-- The three indexer charts follow the indexer version at release time (chart `version` and `appVersion` equal it; a hand-bumped chart-only fix may temporarily be a higher patch version). The `scholtz2/aramid-indexer` image is a patched fork built manually from `/home/cicd/Indexer` via `docker/indexer/aramidmain/aramid-indexer-<ver>.sh`; `update-indexer-generic.sh` does not touch `aramid-indexer`: after building and pushing `v<ver>-stable`, run `docker/update-aramid-indexer-chart.sh`, which bumps and commits the chart only if that image exists; the push to `main` starts `helm-charts.yml`, which publishes it.
+- `docker/update-indexer-generic.sh` (driven by `current-indexer-version.txt`, the indexer version) owns: indexer images, `kubernetes/indexer/*` manifests and the indexer helm charts `voimain-indexer` and `algorand-indexer`. Their `Chart.yaml` `version` and `appVersion` are set to the indexer version by the script. The follower image tag in these charts is refreshed from `current-relay-version.txt` only when an indexer release runs, and the script also sets the follower node image tag from `current-relay-version.txt`.
+- The three indexer charts follow the indexer version (chart `version` and `appVersion` always equal it). The `scholtz2/aramid-indexer` image is a patched fork built manually from `/home/cicd/Indexer` via `docker/indexer/aramidmain/aramid-indexer-<ver>.sh`; `update-indexer-generic.sh` does not touch `aramid-indexer`: after building and pushing `v<ver>-stable`, run `docker/update-aramid-indexer-chart.sh`, which bumps and commits the chart only if that image exists; the push to `main` starts `helm-charts.yml`, which publishes it.
 - When you add a chart, manifest or image, first decide which version it follows and extend only that script. Do not add indexer steps to the relay script or node steps to the indexer script.
-- The scripts do not package charts; `helm/publish.sh` does. They must bump the chart `version` whenever a chart's contents change; a published version is never re-packaged (`helm/publish.sh` fails on changed content with an unchanged version).
+- The scripts do not package charts; `helm/publish.sh` does. Chart versions change only when the upstream version changes (see the chart version rule).
 
 Consequences for edits:
 
@@ -75,7 +86,7 @@ The repository is `biatec-repo` on Artifact Hub (`helm/artifacthub-repo.yml`). T
 
 - Shell scripts are bash with LF endings. They are run on Linux. This machine is Windows, so use Git Bash or WSL, and don't convert line endings.
 - Building or pushing images needs Docker and Docker Hub credentials; `helm` is needed for the charts. Don't run `docker push`, `kubectl apply` or `helm` against real clusters unless the user asks.
-- After changing a chart's `values.yaml`, regenerate the README and schema docs and schema (see `helm/reindex.sh`). Bump the chart version in `Chart.yaml`; pushing to `main` publishes it.
+- After changing a chart's `values.yaml`, regenerate the README and schema docs and schema (see `helm/reindex.sh`). Do not change the chart version; pushing to `main` recreates the published package of the current version.
 - Genesis files and `consensus*.json` in `context*` directories are vendored network data. Do not hand-edit them. Each network has its own copy per image context, so a change may need repeating across `algod-relay`, `algod-participation` and `algod-follow`.
 - Do not commit secrets: participation keys, KMD tokens, `appsettings` credentials or kubeconfigs.
 - Many files are duplicated per site/network (`de-1`, `fi-1`, `in-1`, ...). When changing shared behaviour, grep for sibling files and keep them consistent.

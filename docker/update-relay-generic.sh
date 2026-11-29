@@ -435,21 +435,11 @@ f1=deployment.yaml
 sed -i "s~$base~$produce~g" $f1
 
 ################### HELM CHARTS
-# chart version follows the node version but must always increase, also after hand-bumped
-# chart-only fixes; only the version lines of Chart.yaml are touched, so other metadata
-# (home, maintainers, annotations) can never be changed by the version replacement
+# chart version and appVersion are always the node version; only the version lines of Chart.yaml
+# are touched, so other metadata (home, maintainers, annotations) is never changed
 for chart in aramid-relay aramid-participation voimain-participation algorand-participation algorand-relay voimain-relay; do
     cd $baseHelm/$chart || exit 1
-    cur=$(awk '/^version:/{print $2}' Chart.yaml)
-    top=$(printf '%s\n%s\n' "$cur" "$produce" | sort -V | tail -1)
-    if [ "$base" == "$produce" ]; then
-        # forced rebuild of the same version: the chart is already at this version
-        chartVersion=$cur
-    elif [ "$top" == "$produce" ] && [ "$cur" != "$produce" ]; then
-        chartVersion=$produce
-    else
-        chartVersion="${cur%.*}.$((${cur##*.}+1))"
-    fi
+    chartVersion=$produce
     sed -i "s~^version: .*~version: ${chartVersion}~" Chart.yaml
     sed -i "s~^appVersion: .*~appVersion: \"${produce}\"~" Chart.yaml
     sed -i "s~$base~$produce~g" values.yaml

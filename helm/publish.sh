@@ -12,8 +12,12 @@
 # HELM_GPG_PASSPHRASE is needed only if the key has a passphrase. The key must be the one
 # published in helm/pubkey.asc. Without HELM_GPG_PRIVATE_KEY the packages are not signed.
 #
-# A published chart version is never overwritten. If the chart sources differ from the already
-# published package of the same version the script fails: bump "version" in Chart.yaml.
+# Chart versions always equal the algod / indexer version and are never bumped for chart-only
+# changes. When the sources of a chart differ from its published package of the same version, the
+# published package is deleted and recreated under the same version (its digest changes).
+# Changes that are only in Chart.yaml are not detected; to recreate a package anyway (for example
+# to sign it or to publish new Chart.yaml metadata), name the chart in REPUBLISH (space or comma
+# separated chart names, or "all"); this is the "republish" input of the "Helm charts" workflow.
 
 set -euo pipefail
 
@@ -22,6 +26,7 @@ if [ "${1:-}" == "--no-push" ]; then
     push=0
 fi
 
+republish=$(echo "${REPUBLISH:-}" | tr ',' ' ' | xargs)
 repoDir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 url=https://scholtz.github.io/AlgorandNodes/helm/
 branch=gh-pages
@@ -74,14 +79,14 @@ publish() {
     rm -rf "$tmp/add"
     mkdir -p "$tmp/add"
 
-    local failed=0 added="" name version pkg
+    local added="" name version pkg reason
     for chartFile in "$repoDir"/helm/*/Chart.yaml; do
         chartDir=$(dirname "$chartFile")
         name=$(awk '/^name:/{print $2}' "$chartFile")
         version=$(awk '/^version:/{print $2}' "$chartFile")
         pkg="$name-$version.tgz"
         if [ -f "$work/helm/$pkg" ]; then
-            # already published: only verify that the sources still match the published package
+            # already published: recreate it only when the sources changed or it is named in REPUBLISH
             rm -rf "$tmp/new" "$tmp/old"
             mkdir -p "$tmp/new" "$tmp/old"
             helm package "$chartDir" -d "$tmp/new" > /dev/null
@@ -89,10 +94,22 @@ publish() {
             tar -xzf "$work/helm/$pkg" -C "$tmp/old"
             # Chart.yaml is rewritten by helm when packaging, so it is not compared;
             # line endings are ignored because older packages were built on Windows
-            if ! diff -r -q --strip-trailing-cr -x Chart.yaml "$tmp/old/$name" "$tmp/new/$name"; then
-                echo "::error file=helm/$name/Chart.yaml::$name $version is already published with different content. Bump version in helm/$name/Chart.yaml."
-                failed=1
+            if [[ " $republish " == *" $name "* || "$republish" == "all" ]]; then
+                reason="requested"
+            elif ! diff -r -q --strip-trailing-cr -x Chart.yaml "$tmp/old/$name" "$tmp/new/$name"; then
+                reason="chart sources changed"
+            else
+                continue
             fi
+            helm package "$chartDir" -d "$tmp/add" "${signArgs[@]}" > /dev/null
+            if [ ${#signArgs[@]} -gt 0 ]; then
+                helm verify "$tmp/add/$pkg" --keyring "$tmp/pubring.gpg" > /dev/null
+            else
+                # the old signature would not match the new package
+                rm -f "$work/helm/$pkg.prov"
+            fi
+            added="$added $name-$version(recreated)"
+            echo "recreated $pkg ($reason)"
             continue
         fi
         helm package "$chartDir" -d "$tmp/add" "${signArgs[@]}" > /dev/null
@@ -115,10 +132,6 @@ publish() {
             helm repo index "$tmp/add" --url "$url"
         fi
         mv "$tmp/add"/*.tgz* "$tmp/add/index.yaml" "$work/helm/"
-    fi
-
-    if [ $failed -ne 0 ]; then
-        return 2
     fi
 
     git -C "$work" add -A helm

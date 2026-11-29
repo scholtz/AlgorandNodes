@@ -2,7 +2,9 @@ name: Helm charts
 
 # Lints the charts and publishes every chart version that is not published yet to the gh-pages
 # branch (https://scholtz.github.io/AlgorandNodes/helm/). Packaged charts and index.yaml are kept
-# only on gh-pages. To release a chart change: bump "version" in its Chart.yaml and push to main.
+# only on gh-pages. Chart versions always equal the algod / indexer version: when a chart changes
+# between releases its published package of the current version is deleted and recreated. Use the
+# "republish" input to recreate a package whose only change is in Chart.yaml (or to sign it).
 
 on:
   push:
@@ -14,6 +16,11 @@ on:
     paths:
       - "helm/**"
   workflow_dispatch:
+    inputs:
+      republish:
+        description: "Charts whose published package of the current version is recreated even if only Chart.yaml changed (space separated names, or 'all')."
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -36,6 +43,7 @@ jobs:
         env:
           HELM_GPG_PRIVATE_KEY: ${{ secrets.HELM_GPG_PRIVATE_KEY }}
           HELM_GPG_PASSPHRASE: ${{ secrets.HELM_GPG_PASSPHRASE }}
+          REPUBLISH: ${{ inputs.republish }}
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"

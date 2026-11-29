@@ -27,7 +27,7 @@ Check the example of [algorand relay installation using HELM charts](https://git
 
 ## How the charts are published
 
-The chart sources are in [helm/](helm/). Packaged charts and `index.yaml` are built by GitHub Actions and kept on the `gh-pages` branch. To release a chart change, bump `version` in its `Chart.yaml` and push to `main`.
+The chart sources are in [helm/](helm/). Packaged charts and `index.yaml` are built by GitHub Actions and kept on the `gh-pages` branch. Chart versions always equal the algod or indexer version; a chart change pushed to `main` recreates the published package of the current version.
 
 # Automated releases
 

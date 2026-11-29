@@ -42,12 +42,8 @@ if ! curl -sf "https://hub.docker.com/v2/repositories/scholtz2/aramid-algo-follo
 fi
 
 if [ "$curApp" != "$newv" ]; then
-top=$(printf '%s\n%s\n' "$cur" "$newv" | sort -V | tail -1)
-if [ "$top" == "$newv" ] && [ "$cur" != "$newv" ]; then
-    chartVersion=$newv
-else
-    chartVersion="${cur%.*}.$((${cur##*.}+1))"
-fi
+# chart version is always the indexer version
+chartVersion=$newv
 sed -i "s~tag: \"v${curApp//./\.}-stable\"~tag: \"v${newv}-stable\"~" values.yaml
 sed -i "/^deploymentFollowerNode:/,/^## @section Deployment for conduit/ s~tag: \"\(v\?\)[0-9][0-9.]*-stable\"~tag: \"\1${relayVersion}-stable\"~" values.yaml
 grep -q "tag: \"v${newv}-stable\"" values.yaml || { echo "indexer tag was not updated in values.yaml"; git checkout -- values.yaml; exit 1; }
