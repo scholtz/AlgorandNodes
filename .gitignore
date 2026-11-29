@@ -1,0 +1,3 @@
+# packaged charts and the repository index are built by GitHub Actions and live on the gh-pages branch
+helm/*.tgz
+helm/index.yaml
