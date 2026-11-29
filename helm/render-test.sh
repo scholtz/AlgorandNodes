@@ -78,7 +78,7 @@ for chart in aramid-indexer voimain-indexer algorand-indexer; do
         --set pvConduit.hostPath=/mnt/x/conduit --set pvFollowNode.hostPath=/mnt/x/follow
     render "$chart" --set hostPathType=null --set deploymentIndexer.command=null
     # every item of the command is a string, also one that looks like a number
-    out=$(helm template test "$chart" --set 'deploymentIndexer.command={sleep,3600}')
+    out=$(helm template test "$chart" --set-string 'deploymentIndexer.command={sleep,3600}')
     if ! grep -q -- '- "3600"' <<< "$out"; then
         echo "::error::$chart: deploymentIndexer.command is not rendered as strings"
         exit 1
