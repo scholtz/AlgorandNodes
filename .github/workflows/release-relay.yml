@@ -7,7 +7,7 @@ run-name: Relay release ${{ inputs.version || 'latest' }}${{ inputs.dry_run && '
 #
 # Required secrets (not needed for a dry run):
 #   DOCKERHUB_USERNAME, DOCKERHUB_TOKEN  Docker Hub account with push access to scholtz2/*
-#   KMD_REPO_TOKEN                       token with contents write access to scholtz/AlgorandKMDServer
+#   ALGORANDKMDSERVER                     token with contents write access to scholtz/AlgorandKMDServer
 
 on:
   workflow_dispatch:
@@ -37,13 +37,13 @@ jobs:
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-      KMD_REPO_TOKEN: ${{ secrets.KMD_REPO_TOKEN }}
+      ALGORANDKMDSERVER: ${{ secrets.ALGORANDKMDSERVER }}
     steps:
       - name: Check secrets
         if: ${{ !inputs.dry_run }}
         run: |
           missing=""
-          for name in DOCKERHUB_USERNAME DOCKERHUB_TOKEN KMD_REPO_TOKEN; do
+          for name in DOCKERHUB_USERNAME DOCKERHUB_TOKEN ALGORANDKMDSERVER; do
             if [ "${!name}" == "" ]; then missing="$missing $name"; fi
           done
           if [ "$missing" != "" ]; then
@@ -60,7 +60,7 @@ jobs:
         with:
           repository: scholtz/AlgorandKMDServer
           path: AlgorandKMDServer
-          token: ${{ secrets.KMD_REPO_TOKEN || github.token }}
+          token: ${{ secrets.ALGORANDKMDSERVER || github.token }}
 
       - name: Configure git
         run: |
