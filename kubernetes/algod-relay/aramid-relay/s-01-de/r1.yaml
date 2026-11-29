@@ -1,0 +1,36 @@
+# Aramid relay on server s-01-de (chart helm/aramid-relay), data on the first NVMe data drive.
+# Deployed by the `apps` playbook of the infra repository, which reads this file from `main`
+# (see README.md in this directory). Image tag: the chart default.
+
+prefix: "s-01-de-"
+
+# The data directory exists on this server only. The volume carries a node affinity for it and
+# the pod a node selector, so the relay stays on this server when the cluster gets more nodes.
+nodeName: "s-01-de"
+
+pvRoot:
+  hostPath: "/mnt/nvme1/aramid-relay"
+  # The pod waits when the directory is missing (drive not mounted) instead of filling the
+  # system disk.
+  hostPathType: "Directory"
+
+pvcRoot:
+  # Only a name that ties claim and volume together: no provisioner, no StorageClass object.
+  storageClassName: "hostpath-s-01-de-nvme1"
+  resources:
+    requests:
+      # Nominal: a host path is not limited by this value.
+      storage: 200Gi
+
+# Not reachable from outside the cluster yet: the server's firewall only lets SSH in.
+serviceAVMProtocol:
+  type: "ClusterIP"
+
+deployment:
+  resources:
+    requests:
+      memory: "1000Mi"
+      cpu: "1000m"
+    limits:
+      memory: "16000Mi"
+      cpu: "8000m"

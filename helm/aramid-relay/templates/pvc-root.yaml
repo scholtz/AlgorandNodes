@@ -3,7 +3,11 @@ kind: PersistentVolumeClaim
 metadata:
   name: {{ .Values.prefix }}{{ .Values.pvcRoot.name }}
 spec:
-  storageClassName: {{ .Values.pvcRoot.storageClassName }}
+  {{- if .Values.pvRoot.hostPath }}
+  # bound to the volume of this release only, never to another volume of the same class
+  volumeName: {{ .Values.prefix }}{{ .Values.pvRoot.name }}
+  {{- end }}
+  storageClassName: {{ .Values.pvcRoot.storageClassName | quote }}
   accessModes:
     - {{ .Values.pvcRoot.accessMode }}
   resources:

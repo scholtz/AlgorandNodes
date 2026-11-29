@@ -139,8 +139,14 @@
         },
         "nodeName": {
             "type": "string",
-            "description": "Name of the node",
+            "description": "Name of the node the relay must run on",
             "default": ""
+        },
+        "tolerations": {
+            "type": "array",
+            "description": "Pod tolerations",
+            "default": [],
+            "items": {}
         },
         "pvRoot": {
             "type": "object",
@@ -152,7 +158,12 @@
                 },
                 "hostPath": {
                     "type": "string",
-                    "description": "Host path for the PV",
+                    "description": "Host path for the PV. When set, the PV is created on the node given in nodeName and bound to the PVC",
+                    "default": ""
+                },
+                "hostPathType": {
+                    "type": "string",
+                    "description": "Type of the host path. \"Directory\" makes the pod wait until the directory exists (for example when its disk is not mounted) instead of creating it on the system disk; the directory must be writable by uid 1000",
                     "default": ""
                 }
             }
@@ -187,7 +198,7 @@
                 },
                 "nodeSelector": {
                     "type": "string",
-                    "description": "Node selector for scheduling",
+                    "description": "Name of the node to run on, used when nodeName is empty",
                     "default": ""
                 },
                 "image": {

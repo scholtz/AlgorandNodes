@@ -66,8 +66,8 @@ pvcRoot:
       storage: 50Gi
 
 ## @section Node name
-## Used to pin the deployment to a specific node, e.g. together with hostPath.
-## @param nodeName Name of the node
+## Pins the deployment and the hostPath volume to one node (value of its kubernetes.io/hostname label).
+## @param nodeName Name of the node the relay must run on. Required with pvRoot.hostPath
 nodeName: ""
 
 ## @section Scheduling
@@ -86,6 +86,8 @@ pvRoot:
   name: "voimain-relay-root-pv"
   ## @param pvRoot.hostPath Host path for the PV. When set, the PV is created and bound to the PVC
   hostPath: ""
+  ## @param pvRoot.hostPathType Type of the host path. "Directory" makes the pod wait until the directory exists (for example when its disk is not mounted) instead of creating it on the system disk
+  hostPathType: ""
 
 ## @section Deployment details
 deployment:

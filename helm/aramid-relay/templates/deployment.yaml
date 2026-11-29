@@ -16,10 +16,15 @@ spec:
       labels:
         {{ .Values.deployment.label.key }}: {{ .Values.prefix }}{{ .Values.deployment.label.value }}
     spec:
-      {{- if .Values.nodeName }}
-      nodeName: {{ .Values.nodeName }}
-      {{- else if .Values.deployment.nodeSelector }}
-      nodeName: {{ .Values.deployment.nodeSelector }}
+      {{- /* Pinned with a node selector, not spec.nodeName: nodeName bypasses the scheduler, so a
+             cordoned or drained node would get the pod straight back. */}}
+      {{- if or .Values.nodeName .Values.deployment.nodeSelector }}
+      nodeSelector:
+        kubernetes.io/hostname: {{ .Values.nodeName | default .Values.deployment.nodeSelector | quote }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
       {{- end }}
       terminationGracePeriodSeconds: 3
       securityContext:
