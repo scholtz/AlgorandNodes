@@ -1,0 +1,46 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+annotations:
+  artifacthub.io/links: |
+    - name: Aramid
+      url: https://aramid.finance
+    - name: Source
+      url: https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-participation
+  artifacthub.io/signKey: |
+    fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
+    url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
+apiVersion: v2
+appVersion: 5.1.1
+description: Aramid participation node for aramidmain-1.0 blockchain.
+home: https://aramid.finance
+maintainers:
+- - email: helm-aramid@biatec.io
+  name: Biatec
+name: aramid-participation
+sources:
+- - https://github.com/scholtz/AlgorandNodes
+type: application
+version: 5.1.1
+
+...
+files:
+  aramid-participation-5.1.1.tgz: sha256:aca5de2e8974c493d224a368851c9f03eac9c9bfed9e225751427a0bbdceb304
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrDBAHCRBZco5qVwP1IEUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3Jnm8Jk4QESKcfbo2CBm+XELVwefSQTknL8xUiAT0NNfzIW
+IQTm0VqXb1sACoSXws5Zco5qVwP1IAAACpsQAJmup2BIJLKgRxk2TUdmGNJeqUTP
+4/x1+w/8jM3N2xcFJOyI52isJhheZP3twPQcCeCW+C+EG8KsdX4AE1Xk/gO83ECP
+t6h937LIaBjcdg6JmAB/sDjKIazE6IbeCNamdjxwPIIasmT+UjR2F19LoSpzo2XZ
+Ja1mTmXUByKh9VLRKgriZ84JGVZ6vsVREFMcGO1jTUrQRPoNqbxNtaeMhF1ziu3o
++9c5qsieQ8WDzYuSRWvQZ1UGITQ4RcykGHQjaBd3K09+fjXc/T8Qx3g0xnpky7s/
+b4lH0n6IFmH0AyxUXkPyXGNKlWjp4htZU72eFlL2run7TWIh1Nalp+gNGPM2uX/E
+jXZgbLRQ28vicXMfbRlzdWkY0BrPxv5jpZDlVpIIIcP/DtEkiy3onerSRcWJadW8
+31qsjzws0+n8R0XagjViwHreaS9upZj4SemlIJOkt//CNawzjegu/A0l3CXUR2Wg
+NYGf2g6zNGibjH7AFPvZjztFu1JYJ7jKNEeSIYpxSY21Zvw5QCbPHK3EG2SJlcCB
+q1EKlc1CDtZ0qzOxV1EbNOEO1epaP83iNndK+H4jLq+A211Tc0nScImdguzerZg2
+XG7cBCYvH9fzcRgzSCV9JhyjuHlcEdwogcozWeZ59W1p7uOlgdNI57x3vHqoJx84
+x4kJk9tCVy33lzF4
+-----END PGP SIGNATURE-----
