@@ -9,8 +9,8 @@ spec:
   {{- if .Values.pvFollowNode.hostPath }}
   # quoted: an empty class must stay "" to match the volume, not become the default class
   storageClassName: {{ .Values.pvcFollowNode.storageClassName | default "" | quote }}
-  {{- else }}
-  storageClassName: {{ .Values.pvcFollowNode.storageClassName }}
+  {{- else if .Values.pvcFollowNode.storageClassName }}
+  storageClassName: {{ .Values.pvcFollowNode.storageClassName | quote }}
   {{- end }}
   accessModes:
     - {{ .Values.pvcFollowNode.accessMode }}

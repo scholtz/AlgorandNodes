@@ -238,7 +238,7 @@
                 },
                 "fastCatchup": {
                     "type": "boolean",
-                    "description": "Fast catchup. With true the image entrypoint runs: it jumps to the latest catchpoint when the node is behind, and the node is restarted when it is not synchronised (startup and liveness probes require \"Sync Time: 0.0s\"). With false the chart starts the node itself, without fast catchup and without kmd, and the probes only check that the node answers, so it synchronises block by block from where it is. Required for an archival node, and never switch an archival node back to true: the chart only refuses that while configOverrides still says Archival, it does not read config.json on the volume",
+                    "description": "Fast catchup. With true the image entrypoint runs: it jumps to the latest catchpoint when the node is behind, and the node is restarted when it is not synchronised (startup and liveness probes require \"Sync Time: 0.0s\"). With false the chart starts the node itself, without fast catchup and without kmd, and the startup and liveness probes only check that the node answers, so it synchronises block by block from where it is; the pod stays not ready until the node is synchronised. Required for an archival node, and never switch an archival node back to true: the chart only refuses that while configOverrides still says Archival, it does not read config.json on the volume",
                     "default": true
                 },
                 "terminationGracePeriodSeconds": {

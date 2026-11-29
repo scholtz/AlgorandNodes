@@ -48,15 +48,16 @@ must_fail "needs deployment.fastCatchup=false" aramid-relay --set configOverride
 must_fail "nodeName must be set" aramid-relay --set pvRoot.hostPath=/mnt/x
 # without a host path an empty or missing class means the default class of the cluster: the
 # key is left out; a class name is always rendered as a string
-for chart in aramid-relay voimain-relay; do
+for chart in aramid-relay voimain-relay aramid-indexer voimain-indexer algorand-indexer; do
+    key=pvcRoot; [[ $chart == *-indexer ]] && key=pvcDB
     for class in "" null; do
-        out=$(helm template test "$chart" --set "pvcRoot.storageClassName=$class")
-        if grep -q 'storageClassName:' <<< "$out"; then
+        out=$(helm template test "$chart" --set "$key.storageClassName=$class")
+        if grep -q 'storageClassName: *$' <<< "$out" || grep -q 'storageClassName: ""' <<< "$out"; then
             echo "::error::$chart: storage class '$class' without a host path must leave storageClassName out"
             exit 1
         fi
     done
-    out=$(helm template test "$chart" --set-string pvcRoot.storageClassName=123)
+    out=$(helm template test "$chart" --set-string "$key.storageClassName=123")
     if ! grep -q 'storageClassName: "123"' <<< "$out"; then
         echo "::error::$chart: a storage class name must be rendered as a string"
         exit 1
