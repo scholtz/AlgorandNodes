@@ -134,8 +134,8 @@ deployment:
   startupRequiresSync: true
   ## @param deployment.startupFailureThreshold Failed startup probes (10s apart) allowed before the node is restarted, with deployment.startupRequiresSync=true. A first sync from genesis can take many hours
   startupFailureThreshold: 8640
-  ## @param deployment.startupAnswerFailureThreshold Failed startup probes (10s apart) allowed until the node answers. Used with deployment.startupRequiresSync=false; raise it when a large ledger takes longer to open
-  startupAnswerFailureThreshold: 30
+  ## @param deployment.startupAnswerFailureThreshold Failed startup probes (10s apart) allowed until the node answers, with deployment.startupRequiresSync=false. The default is an hour, because opening a large ledger after an unclean stop or an upgrade takes time; a node that stops answering later is restarted by the liveness probe
+  startupAnswerFailureThreshold: 360
   resources:
     requests:
       ## @param deployment.resources.requests.memory Requested memory

@@ -1,5 +1,8 @@
-{{- if and (eq (toString (.Values.configOverrides | default dict).Archival) "true") (ne (toString .Values.deployment.fastCatchup) "false") }}
+{{- /* algod reads the keys of config.json without regard to case */}}
+{{- range $key, $value := (.Values.configOverrides | default dict) }}
+{{- if and (eq (lower $key) "archival") (eq (toString $value) "true") (ne (toString $.Values.deployment.fastCatchup) "false") }}
 {{- fail "configOverrides.Archival needs deployment.fastCatchup=false: after a fast catchup the node has no blocks older than the catchpoint" }}
+{{- end }}
 {{- end }}
 ---
 apiVersion: apps/v1
@@ -32,7 +35,14 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      terminationGracePeriodSeconds: {{ .Values.deployment.terminationGracePeriodSeconds | default 3 }}
+      {{- $grace := 3 }}
+      {{- if not (kindIs "invalid" .Values.deployment.terminationGracePeriodSeconds) }}
+      {{- $grace = int .Values.deployment.terminationGracePeriodSeconds }}
+      {{- end }}
+      {{- if not (ne (toString .Values.deployment.fastCatchup) "false") }}
+      {{- $grace = max $grace 120 }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ $grace }}
       securityContext:
         fsGroup: 1000
         runAsUser: 1000
@@ -88,7 +98,8 @@ spec:
               cp -f genesis/aramidmain/genesis.json data/genesis.json
               cp -f consensus.json data/consensus.json
               trap 'goal node stop || true; exit 0' TERM INT
-              goal node start
+              # in the background: bash handles a signal only between foreground commands
+              goal node start & wait $!
               n=0
               while kill -0 "$(cat data/algod.pid)" 2>/dev/null; do
                 [ $((n % 60)) -eq 0 ] && { date; goal node status || true; }
@@ -119,7 +130,7 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 20
             # time for algod to answer, not the time it may take to catch up
-            failureThreshold: {{ .Values.deployment.startupAnswerFailureThreshold | default 30 }}
+            failureThreshold: {{ .Values.deployment.startupAnswerFailureThreshold | default 360 }}
           {{- end }}
           readinessProbe:
             exec:
@@ -151,6 +162,15 @@ spec:
             timeoutSeconds: 20
             failureThreshold: 10
           {{- end }}
+          {{- end }}
+          {{- if and (eq .Values.debug false) (not (ne (toString .Values.deployment.fastCatchup) "false")) }}
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - /bin/bash
+                  - -c
+                  - goal node stop || true
           {{- end }}
           ports:
             - containerPort: 14160

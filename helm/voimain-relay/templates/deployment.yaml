@@ -94,7 +94,7 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 20
-            failureThreshold: {{ .Values.deployment.startupAnswerFailureThreshold | default 30 }}
+            failureThreshold: {{ .Values.deployment.startupAnswerFailureThreshold | default 360 }}
           {{- end }}
           readinessProbe:
             exec:
