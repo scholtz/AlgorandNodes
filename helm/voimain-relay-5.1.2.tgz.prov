@@ -1,0 +1,31 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+apiVersion: v2
+appVersion: 5.1.1
+description: VOI relay node for voimain-1.0 blockchain.
+name: voimain-relay
+type: application
+version: 5.1.2
+
+...
+files:
+  voimain-relay-5.1.2.tgz: sha256:a3b72d6f9bdd97469ace40a9edbda3ee49341c4ccbeeb429accaf108dadf2509
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrDA36CRBZco5qVwP1IEUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3JnyAtfeI3yD1qs/tvABHfFQSoXoTC0K6apiC+Qu7ATf88W
+IQTm0VqXb1sACoSXws5Zco5qVwP1IAAAGZUP/3XUuMkJfAbbSbmp4Hs8WpruONh4
+aktavM7LzSbdMNo6htbw6QG5m8R0Alagx15JIA6b+rLEwL/LjkuaOEIqaP+yWzMc
+Hr0axTX8XoVFACo30EljZ5Rqp+iZ8DPce2HRPCmbgK/gUtR068d9V0I/7Pa1OWof
+FVsklhx7LY1yA3UYrO23SuarV/fpCijafaLdBY+Xt76Qq+3viap2dC8ngYmnJTpR
+ReijxNiLBFOTqWs4cP8Y5GV6ZaBWt5Wy4CTI39D/eDHu4BRXNR/NGlMJRzNWKiCX
+uMi2+g0brjTdToQLjwSnZd/Z5LqalZFs1TmPVOPNsZ852LcuS5vZA0eylZvvqyBO
+J2Dl/vs8nAhdggEdvoHrzFbrbGyHsSg+4Y0TiWDKbltTfr2tsdnsd8iXyEyw15U+
+vlLbNS8JETDYji8GShQS3PCRkZJUBu4WFKsGKOSTG8eHDrnbfvvI1wduqu7POaKX
+Qg97+0aA1eAJFmJ0xRFVOvzWuZAmNveiNRTSlWBaPMFntLlH/q49cqX9X++EzG7Y
+wEuBZUOZH3lcvt545skKogY/B8iUYbCaCMLKIIk6t5wHWVLVv+6i8Z8Qjy1NVjyn
+YE8pKNQ3MSzRLOnKoHGzxfJhrdG1vSjmdGmVtcs72YqxC2xexD5vpYriwokKCy9/
+s2Stcxs7uMJ3gqFt
+-----END PGP SIGNATURE-----
