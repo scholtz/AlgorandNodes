@@ -1,0 +1,46 @@
+name: Check for updates
+
+# Hourly check for a new algod (algorand/stable on Docker Hub) or algorand/indexer release.
+# When a new version exists it starts "Release relay" / "Release indexer"; those workflows keep
+# the history of real builds. Runs of this workflow that finished successfully are deleted by
+# the next run, so only the latest check (and any failed check) stays in the history.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: check-updates
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/scripts
+            docker/*.sh
+            docker/*.txt
+          sparse-checkout-cone-mode: false
+
+      - name: Check versions
+        run: bash .github/scripts/check-updates.sh
+
+      - name: Delete previous successful check runs
+        if: always()
+        run: |
+          gh run list --workflow check-updates.yml --status success --limit 100 --json databaseId \
+            --jq ".[].databaseId | select(. != ${{ github.run_id }})" \
+            | xargs -r -n 1 gh run delete > /dev/null

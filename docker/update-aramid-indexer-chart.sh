@@ -1,10 +1,12 @@
 #!/bin/bash
-# Run manually on the maintainer's server after the patched scholtz2/aramid-indexer image
+# Run manually (any checkout with push access) after the patched scholtz2/aramid-indexer image
 # (docker/indexer/aramidmain/aramid-indexer-<ver>.sh) for the current indexer version has been pushed.
 # Brings the aramid-indexer helm chart in sync with docker/current-indexer-version.txt.
+# Only commits the chart sources: the push to main starts the "Helm charts" GitHub Actions workflow,
+# which packages the chart and publishes it to the gh-pages branch.
 # values.schema.json defaults are documentation only and are not regenerated here (see helm/reindex.sh).
 
-mainDir=/home/scholtz/AlgorandNodes
+mainDir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 baseHelm=$mainDir/helm
 produce=$(cat $mainDir/docker/current-indexer-version.txt)
 newv=${produce#v}
@@ -20,7 +22,7 @@ cd $baseHelm/aramid-indexer || exit 1
 cur=$(awk '/^version:/{print $2}' Chart.yaml)
 curApp=$(awk '/^appVersion:/{print $2}' Chart.yaml | tr -d "'\"")
 chartVersion=$cur
-if [ "$curApp" == "$newv" ] && [ -f "$baseHelm/aramid-indexer-${cur}.tgz" ] && grep -q "aramid-indexer-${cur}.tgz" $baseHelm/index.yaml; then
+if [ "$curApp" == "$newv" ] && [ "$(git -C $mainDir status --porcelain -- helm/aramid-indexer)" == "" ]; then
     # already released; only retry a push which may have failed earlier
     if [ "$(git -C $mainDir log --oneline @{u}.. 2>/dev/null)" != "" ]; then
         git -C $mainDir push || { echo "git push failed"; exit 1; }
@@ -55,11 +57,7 @@ sed -i "s~^appVersion: .*~appVersion: '${newv}'~" Chart.yaml
 fi
 chartVersion=$(awk '/^version:/{print $2}' Chart.yaml)
 
-cd $baseHelm || exit 1
-helm package aramid-indexer/ || exit 1
-helm repo index --merge index.yaml --url https://scholtz.github.io/AlgorandNodes/helm/ . || exit 1
-
 cd $mainDir || exit 1
-git add helm
+git add helm/aramid-indexer
 git commit -m "cicd update aramid-indexer chart to ${chartVersion}" || exit 1
 git push || { echo "git push failed"; exit 1; }

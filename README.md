@@ -24,3 +24,11 @@ helm repo update
 ## Install algorand nodes
 
 Check the example of [algorand relay installation using HELM charts](https://github.com/scholtz/AlgorandNodes/blob/main/kubernetes/algod-relay/mainnet-relay/de-4-mainnet-relay/install.sh)
+
+## How the charts are published
+
+The chart sources are in [helm/](helm/). Packaged charts and `index.yaml` are built by GitHub Actions and kept on the `gh-pages` branch. To release a chart change, bump `version` in its `Chart.yaml` and push to `main`.
+
+# Automated releases
+
+GitHub Actions checks hourly for a new algod (`algorand/stable`) or `algorand/indexer` release. When one appears it builds and pushes the images, updates the Kubernetes manifests and Helm charts in this repository and publishes the charts. See the [Release relay](../../actions/workflows/release-relay.yml) and [Release indexer](../../actions/workflows/release-indexer.yml) workflows for the build history.

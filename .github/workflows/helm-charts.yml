@@ -1,0 +1,39 @@
+name: Helm charts
+
+# Lints the charts and publishes every chart version that is not published yet to the gh-pages
+# branch (https://scholtz.github.io/AlgorandNodes/helm/). Packaged charts and index.yaml are kept
+# only on gh-pages. To release a chart change: bump "version" in its Chart.yaml and push to main.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "helm/**"
+      - ".github/workflows/helm-charts.yml"
+  pull_request:
+    paths:
+      - "helm/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: helm-charts
+  cancel-in-progress: false
+
+jobs:
+  charts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Lint
+        run: helm lint --quiet helm/*/
+
+      - name: Package and publish
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash helm/publish.sh ${{ github.event_name == 'pull_request' && '--no-push' || '' }}

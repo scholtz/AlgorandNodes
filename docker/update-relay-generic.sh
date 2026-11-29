@@ -1,33 +1,30 @@
 #!/bin/bash
+# Releases a new algod (relay / participation / follow node) version: builds and pushes the images,
+# bumps the kubernetes manifests and the node helm charts and commits the result.
+# Runs in the "Release relay" GitHub Actions workflow (.github/workflows/release-relay.yml).
+#
+# Environment:
+#   PRODUCE  version to release; default: latest algorand/stable tag (docker/latest-relay-version.sh)
+#   KMD_DIR  checkout of scholtz/AlgorandKMDServer; default: next to this repository
+#   DRY_RUN  1 = build the images but do not push images or commits
+#   FORCE    1 = run even when PRODUCE equals the current version (rebuild)
+#
+# The helm charts are packaged and published to the gh-pages branch by helm/publish.sh afterwards.
 
-#base=3.10.0
-#produce=3.10.0
-
-tags=$(curl https://hub.docker.com/v2/repositories/algorand/stable/tags/?page_size=2&page=1)
-tag=$(echo $tags | jq -r  .results[0].name)
-if [ "$tag" == "latest" ]; then
-    #echo "first is latest"
-    tag=$(echo $tags | jq -r  .results[1].name)
-fi
-
-if [ "$tag" == "" ]; then
-    echo "failed to fetch latest version";
-	exit 1;
-fi
-
-if [ "$tag" == "latest" ]; then
-    echo "failed to fetch latest version";
-	exit 1;
-fi
-produce=$tag
-
-mainDir=~/AlgorandNodes
-baseDir=`pwd`
-baseKMD=~/AlgorandKMDServer
+baseDir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+mainDir=$(cd "$baseDir/.." && pwd)
+baseKMD=${KMD_DIR:-$mainDir/../AlgorandKMDServer}
 baseK8S="$mainDir/kubernetes"
 baseHelm="$mainDir/helm"
 
-cd $baseDir
+produce=$PRODUCE
+if [ "$produce" == "" ]; then
+    produce=$(bash "$baseDir/latest-relay-version.sh") || exit 1
+fi
+if ! [[ "$produce" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "invalid version to produce: '$produce'";
+	exit 1;
+fi
 
 currentFile="$baseDir/current-relay-version.txt"
 base=$(cat "$currentFile")
@@ -41,11 +38,35 @@ date
 START=$(date +%s);
 
 echo "base $base produce $produce"
-if [ "$base" == "$produce" ]; then
+if [ "$base" == "$produce" ] && [ "$FORCE" != "1" ]; then
     echo "nothing to do";
 	exit 0;
 fi
 
+if [ ! -d "$baseKMD/docker" ]; then
+    echo "AlgorandKMDServer checkout not found at $baseKMD (set KMD_DIR)";
+	exit 1;
+fi
+
+if [ "$DRY_RUN" == "1" ]; then
+    echo "DRY RUN: images are built but nothing is pushed"
+    # exported so that the versioned build scripts started below inherit it
+    docker() {
+        if [ "$1" == "push" ]; then
+            echo "[dry-run] skipping docker $*"
+        else
+            command docker "$@"
+        fi
+    }
+    export -f docker
+    git() {
+        if [ "$1" == "push" ] || [ "$1" == "commit" ] || [ "$1" == "pull" ]; then
+            echo "[dry-run] skipping git $*"
+        else
+            command git "$@"
+        fi
+    }
+fi
 
 cd $baseDir
 git pull || error_code=$?
@@ -248,6 +269,7 @@ cd $baseKMD/
 git add .
 git commit -m "cicd update from ${base} to ${produce}"
 git push  || error_code=$?
+error_code_int=$(($error_code + 0))
 if [ $error_code_int -ne 0 ]; then
     echo "git push failed";
 	exit 1;
@@ -450,7 +472,10 @@ cur=$(awk '/^version:/{print $2}' Chart.yaml)
 top=$(printf '%s
 %s
 ' "$cur" "$produce" | sort -V | tail -1)
-if [ "$top" == "$produce" ] && [ "$cur" != "$produce" ]; then
+if [ "$base" == "$produce" ]; then
+    # forced rebuild of the same version: the chart is already at this version
+    chartVersion=$cur
+elif [ "$top" == "$produce" ] && [ "$cur" != "$produce" ]; then
     chartVersion=$produce
 else
     chartVersion="${cur%.*}.$((${cur##*.}+1))"
@@ -461,15 +486,7 @@ f1=values.yaml
 sed -i "s~$base~$produce~g" $f1
 sed -i "s~$base~$produce~g" values.schema.json
 
-cd $baseHelm/
-
-helm package algorand-relay/
-helm package algorand-participation/
-helm package aramid-relay/
-helm package aramid-participation/
-helm package voimain-participation/
-helm package voimain-relay/
-helm repo index --merge index.yaml --url https://scholtz.github.io/AlgorandNodes/helm/ .
+# packaging and publishing of the charts is done by helm/publish.sh (gh-pages branch)
 
 ################### FINISH
 cd $baseDir
@@ -480,6 +497,7 @@ cd $mainDir
 
 git add .
 git commit -m "cicd update from ${base} to ${produce}"
+git pull --rebase || error_code=$?
 git push || error_code=$?
 error_code_int=$(($error_code + 0))
 if [ $error_code_int -ne 0 ]; then
