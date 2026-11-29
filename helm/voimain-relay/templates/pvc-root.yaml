@@ -7,7 +7,7 @@ spec:
   volumeName: {{ .Values.prefix }}{{ .Values.pvRoot.name }}
   {{- end }}
   {{- if or .Values.pvRoot.hostPath .Values.pvcRoot.storageClassName }}
-  storageClassName: {{ .Values.pvcRoot.storageClassName | quote }}
+  storageClassName: {{ .Values.pvcRoot.storageClassName | default "" | quote }}
   {{- end }}
   accessModes:
     - {{ .Values.pvcRoot.accessMode }}
