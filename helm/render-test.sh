@@ -45,6 +45,13 @@ fi
 must_fail "needs deployment.fastCatchup=false" aramid-relay --set configOverrides.Archival=true
 must_fail "needs deployment.fastCatchup=false" aramid-relay --set configOverrides.archival=true
 must_fail "nodeName must be set" aramid-relay --set pvRoot.hostPath=/mnt/x
+# without a host path an empty or missing class means the default class of the cluster
+for class in "" null; do
+    if helm template test aramid-relay --set "pvcRoot.storageClassName=$class" | grep -q 'storageClassName: ""'; then
+        echo "::error::aramid-relay: storage class '$class' without a host path must not be rendered as \"\""
+        exit 1
+    fi
+done
 
 render voimain-relay "${hostpath[@]}" --set serviceAVMProtocol.type=NodePort \
     --set serviceAVMProtocol.externalTrafficPolicy=Local --set serviceAVMInternal.enabled=true \
