@@ -10,8 +10,8 @@ spec:
   {{- if .Values.pvRoot.hostPath }}
   # quoted: an empty class must stay "" to match the volume, not become the default class
   storageClassName: {{ .Values.pvcRoot.storageClassName | default "" | quote }}
-  {{- else }}
-  storageClassName: {{ .Values.pvcRoot.storageClassName }}
+  {{- else if .Values.pvcRoot.storageClassName }}
+  storageClassName: {{ .Values.pvcRoot.storageClassName | quote }}
   {{- end }}
   accessModes:
     - {{ .Values.pvcRoot.accessMode }}
