@@ -44,16 +44,8 @@ deploymentFollowerNode:
     - /bin/bash
     - -ec
     - |
-      cat > data/config.json <<'JSON'
-      {
-        "Version": 33,
-        "EndpointAddress": "0.0.0.0:8080",
-        "DNSBootstrapID": "",
-        "CatchupParallelBlocks": 64,
-        "MaxAcctLookback": 1024,
-        "EnableFollowMode": true
-      }
-      JSON
+      # the config of the image, without the DNS bootstrap of the network
+      jq '.DNSBootstrapID = ""' config.json > data/config.json
       cp -f voimain/genesis.json data/genesis.json
       trap 'goal node stop || true; exit 0' TERM INT
       goal node start -p s-01-de-voimain-avm-internal-service.voimain-relay.svc.cluster.local:5010

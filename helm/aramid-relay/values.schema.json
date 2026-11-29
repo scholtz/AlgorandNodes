@@ -34,7 +34,7 @@
         },
         "configOverrides": {
             "type": "object",
-            "description": "Settings merged over the config.json of the image at every start, for example {\"Archival\": true}; the result replaces config.json on the volume, hand edits there are lost. Emptying this value again leaves the last written file in place. Archival must be set before the first start: blocks that were already removed do not come back",
+            "description": "Settings merged over the config.json of the image at every start, for example {\"Archival\": true}; the result replaces config.json on the volume, hand edits there are lost. Emptying this value again leaves the last written file in place. Archival must be set before the first start (blocks that were already removed do not come back) and needs deployment.command and deployment.restartWhenNotSynced as well",
             "default": {}
         },
         "prefix": {
@@ -244,7 +244,7 @@
                 },
                 "restartWhenNotSynced": {
                     "type": "boolean",
-                    "description": "Restart the node when it is not synchronised: the startup and liveness probes then require \"Sync Time: 0.0s\", and the image entrypoint runs a fast catchup after the restart. With false the probes only check that the node answers; use that for a node that synchronises from the first block",
+                    "description": "Restart the node when it is not synchronised: the startup and liveness probes then require \"Sync Time: 0.0s\", and the image entrypoint runs a fast catchup after the restart. With false the probes only check that the node answers. A node that synchronises from the first block (archival) needs false here and also deployment.command, because the image entrypoint itself starts a fast catchup and exits after ten minutes without synchronisation",
                     "default": true
                 },
                 "terminationGracePeriodSeconds": {
@@ -254,7 +254,7 @@
                 },
                 "startupFailureThreshold": {
                     "type": "number",
-                    "description": "Failed startup probes (10s apart) allowed before the node is restarted",
+                    "description": "Failed startup probes (10s apart) allowed before the node is restarted. Used with deployment.restartWhenNotSynced only",
                     "default": 1000
                 },
                 "imagePullPolicy": {

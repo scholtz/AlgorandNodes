@@ -30,7 +30,7 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      terminationGracePeriodSeconds: {{ .Values.deployment.terminationGracePeriodSeconds }}
+      terminationGracePeriodSeconds: {{ .Values.deployment.terminationGracePeriodSeconds | default 3 }}
       securityContext:
         fsGroup: 1000
         runAsUser: 1000
@@ -82,7 +82,7 @@ spec:
             {{- toYaml .Values.deployment.command | nindent 12 }}
           {{- end }}
           {{- if (eq .Values.debug false) }}
-          {{- if .Values.deployment.restartWhenNotSynced }}
+          {{- if ne (toString .Values.deployment.restartWhenNotSynced) "false" }}
           startupProbe:
             exec:
               command:
@@ -90,7 +90,7 @@ spec:
                 - /app/health.sh
             initialDelaySeconds: 10
             periodSeconds: 10
-            failureThreshold: {{ .Values.deployment.startupFailureThreshold }}
+            failureThreshold: {{ .Values.deployment.startupFailureThreshold | default 1000 }}
           {{- else }}
           # only checks that the node answers: a node that is catching up is never restarted,
           # a node that died is restarted within minutes
@@ -103,7 +103,8 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 20
-            failureThreshold: {{ .Values.deployment.startupFailureThreshold }}
+            # five minutes for algod to answer; this is not the time it may take to catch up
+            failureThreshold: 30
           {{- end }}
           readinessProbe:
             exec:
@@ -113,7 +114,7 @@ spec:
             initialDelaySeconds: 10
             timeoutSeconds: 10
             failureThreshold: 100
-          {{- if .Values.deployment.restartWhenNotSynced }}
+          {{- if ne (toString .Values.deployment.restartWhenNotSynced) "false" }}
           livenessProbe:
             exec:
               command:

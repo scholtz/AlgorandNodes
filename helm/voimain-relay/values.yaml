@@ -130,7 +130,7 @@ deployment:
   imagePullPolicy: IfNotPresent
   ## @param deployment.terminationGracePeriodSeconds Time given to the node to stop cleanly
   terminationGracePeriodSeconds: 120
-  ## @param deployment.startupRequiresSync The startup probe requires a synchronised node ("Sync Time: 0.0s"), so a node that does not catch up within deployment.startupFailureThreshold is restarted. With false it only checks that the node answers; use that for an archival node, whose first synchronisation has no upper limit
+  ## @param deployment.startupRequiresSync The startup probe requires a synchronised node ("Sync Time: 0.0s"), so a node that does not catch up within deployment.startupFailureThreshold is restarted. With false it only checks that the node answers within five minutes; use that for an archival node, whose first synchronisation has no upper limit
   startupRequiresSync: true
   ## @param deployment.startupFailureThreshold Failed startup probes (10s apart) allowed before the node is restarted. A first sync from genesis can take many hours
   startupFailureThreshold: 8640

@@ -284,7 +284,7 @@
                 },
                 "startupRequiresSync": {
                     "type": "boolean",
-                    "description": "The startup probe requires a synchronised node (\"Sync Time: 0.0s\"), so a node that does not catch up within deployment.startupFailureThreshold is restarted. With false it only checks that the node answers; use that for an archival node, whose first synchronisation has no upper limit",
+                    "description": "The startup probe requires a synchronised node (\"Sync Time: 0.0s\"), so a node that does not catch up within deployment.startupFailureThreshold is restarted. With false it only checks that the node answers within five minutes; use that for an archival node, whose first synchronisation has no upper limit",
                     "default": true
                 },
                 "startupFailureThreshold": {

@@ -72,21 +72,30 @@ spec:
           command: ['/bin/bash', '-ec', 'while :; do date; sleep 60 ; done']
           {{- else }}
           command: ['/bin/bash', '/app/run.sh']
+          {{- if ne (toString .Values.deployment.startupRequiresSync) "false" }}
           startupProbe:
             exec:
               command:
                 - /bin/bash
-                {{- if .Values.deployment.startupRequiresSync }}
                 - /app/health.sh
-                {{- else }}
-                # only checks that the node answers: a node that died is restarted within minutes
-                - -c
-                - goal node status > /dev/null
-                {{- end }}
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 10
             failureThreshold: {{ .Values.deployment.startupFailureThreshold }}
+          {{- else }}
+          # only checks that the node answers, and gives it five minutes for that: a node that
+          # is catching up is not restarted, a node that did not start is
+          startupProbe:
+            exec:
+              command:
+                - /bin/bash
+                - -c
+                - goal node status > /dev/null
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 20
+            failureThreshold: 30
+          {{- end }}
           readinessProbe:
             exec:
               command:

@@ -85,8 +85,9 @@ The repository is `biatec-repo` on Artifact Hub (`helm/artifacthub-repo.yml`). T
 
 ## Working notes
 
-- Finish what was asked. A change goes: branch, pull request, code review, fix the findings, review again until a review comes back clean, then merge to `main` yourself (when the `Helm charts` check is green) and carry on with what the request implies (wait for the charts to be republished, deploy, verify). Do not stop to ask for the merge. Still ask first before anything destructive or irreversible.
-
+- Finish what was asked. A change goes: branch, pull request, code review, fix the findings, review again until a review comes back clean, then merge to `main` yourself when the `Helm charts` check is green. Do not stop to ask for the merge. Still ask first before anything destructive or irreversible.
+- Deploying is part of the task only when the request asked for a deployment, and then only through the `apps` workflow of the infra repository (`kubernetes/**/s-01-de/`); that is the one exception to the next note.
+- A values file under `kubernetes/**/s-01-de/` is read from `main` by every `apps` run, and an older chart package ignores values it does not know. When values need a chart change: merge the chart change first, wait until `Helm charts` has republished the package, and only then merge the values.
 - Shell scripts are bash with LF endings. They are run on Linux. This machine is Windows, so use Git Bash or WSL, and don't convert line endings.
 - Building or pushing images needs Docker and Docker Hub credentials; `helm` is needed for the charts. Don't run `docker push`, `kubectl apply` or `helm` against real clusters unless the user asks.
 - After changing a chart's `values.yaml`, regenerate the README and schema docs and schema (see `helm/reindex.sh`). Do not change the chart version; pushing to `main` recreates the published package of the current version.

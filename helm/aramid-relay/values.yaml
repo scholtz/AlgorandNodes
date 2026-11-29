@@ -22,7 +22,7 @@ image:
 debug: false
 
 ## @section Node configuration
-## @param configOverrides Settings merged over the config.json of the image at every start, for example {"Archival": true}; the result replaces config.json on the volume, hand edits there are lost. Emptying this value again leaves the last written file in place. Archival must be set before the first start: blocks that were already removed do not come back
+## @param configOverrides Settings merged over the config.json of the image at every start, for example {"Archival": true}; the result replaces config.json on the volume, hand edits there are lost. Emptying this value again leaves the last written file in place. Archival must be set before the first start (blocks that were already removed do not come back) and needs deployment.command and deployment.restartWhenNotSynced as well
 configOverrides: {}
 
 ## @section Prefix
@@ -117,11 +117,11 @@ deployment:
   tag: v5.1.1-stable
   ## @param deployment.command Optional command overriding the image entrypoint, which starts the node and then a fast catchup from a catchpoint. An archival node must not use fast catchup: it would miss all blocks before the catchpoint
   command: []
-  ## @param deployment.restartWhenNotSynced Restart the node when it is not synchronised: the startup and liveness probes then require "Sync Time: 0.0s", and the image entrypoint runs a fast catchup after the restart. With false the probes only check that the node answers; use that for a node that synchronises from the first block
+  ## @param deployment.restartWhenNotSynced Restart the node when it is not synchronised: the startup and liveness probes then require "Sync Time: 0.0s", and the image entrypoint runs a fast catchup after the restart. With false the probes only check that the node answers. A node that synchronises from the first block (archival) needs false here and also deployment.command, because the image entrypoint itself starts a fast catchup and exits after ten minutes without synchronisation
   restartWhenNotSynced: true
   ## @param deployment.terminationGracePeriodSeconds Seconds the node gets to stop before it is killed. Raise it when deployment.command stops the node cleanly
   terminationGracePeriodSeconds: 3
-  ## @param deployment.startupFailureThreshold Failed startup probes (10s apart) allowed before the node is restarted
+  ## @param deployment.startupFailureThreshold Failed startup probes (10s apart) allowed before the node is restarted. Used with deployment.restartWhenNotSynced only
   startupFailureThreshold: 1000
   ## @param deployment.imagePullPolicy Image pull policy
   imagePullPolicy: IfNotPresent
