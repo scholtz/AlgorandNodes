@@ -232,6 +232,11 @@
                     "default": [],
                     "items": {}
                 },
+                "startupFailureThreshold": {
+                    "type": "number",
+                    "description": "Failed startup probes (10s apart) allowed before the node is restarted. A synchronisation from the first block takes many hours",
+                    "default": 1000
+                },
                 "imagePullPolicy": {
                     "type": "string",
                     "description": "Image pull policy",

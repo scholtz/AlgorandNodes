@@ -45,6 +45,8 @@ serviceAVMProtocol:
     node: 30914
 
 deployment:
+  # A week: the first synchronisation must not be interrupted by a restart.
+  startupFailureThreshold: 60480
   # The image's own start script, without its fast catchup (and without kmd): an archival
   # node has to fetch every block from the first one.
   command:

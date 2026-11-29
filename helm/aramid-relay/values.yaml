@@ -112,6 +112,8 @@ deployment:
   tag: v5.1.1-stable
   ## @param deployment.command Optional command overriding the image entrypoint, which starts the node and then a fast catchup from a catchpoint. An archival node must not use fast catchup: it would miss all blocks before the catchpoint
   command: []
+  ## @param deployment.startupFailureThreshold Failed startup probes (10s apart) allowed before the node is restarted. A synchronisation from the first block takes many hours
+  startupFailureThreshold: 1000
   ## @param deployment.imagePullPolicy Image pull policy
   imagePullPolicy: IfNotPresent
   resources:
