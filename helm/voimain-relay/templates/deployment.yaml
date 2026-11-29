@@ -83,8 +83,8 @@ spec:
             timeoutSeconds: 10
             failureThreshold: {{ .Values.deployment.startupFailureThreshold }}
           {{- else }}
-          # only checks that the node answers, and gives it five minutes for that: a node that
-          # is catching up is not restarted, a node that did not start is
+          # only checks that the node answers: a node that is catching up is not restarted, a
+          # node that did not start is
           startupProbe:
             exec:
               command:
@@ -94,7 +94,7 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 20
-            failureThreshold: 30
+            failureThreshold: {{ .Values.deployment.startupAnswerFailureThreshold | default 30 }}
           {{- end }}
           readinessProbe:
             exec:

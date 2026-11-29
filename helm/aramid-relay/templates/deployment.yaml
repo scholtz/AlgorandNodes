@@ -1,4 +1,6 @@
-
+{{- if and (eq (toString (.Values.configOverrides | default dict).Archival) "true") (ne (toString .Values.deployment.fastCatchup) "false") }}
+{{- fail "configOverrides.Archival needs deployment.fastCatchup=false: after a fast catchup the node has no blocks older than the catchpoint" }}
+{{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -37,8 +39,7 @@ spec:
         runAsGroup: 1000
       {{- if .Values.configOverrides }}
       initContainers:
-        # same preparation as the image does on its first start, then config.json is rebuilt:
-        # the config of the image with the overrides on top
+        # config.json is rebuilt at every start: the config of the image with the overrides on top
         - name: config
           image: {{ .Values.deployment.image }}:{{ .Values.deployment.tag }}
           imagePullPolicy: {{ .Values.deployment.imagePullPolicy }}
@@ -47,7 +48,6 @@ spec:
             - -ec
             - |
               cd /app
-              cp --update=none config.json data/config.json
               jq -s '.[0] * .[1]' config.json /overrides/config.json > data/config.json.new
               mv data/config.json.new data/config.json
           securityContext:
@@ -77,12 +77,27 @@ spec:
           {{- if (eq .Values.debug true) }}
           command: ['/bin/bash', '-ec', 'while :; do date; sleep 60 ; done']
           {{- end }}
-          {{- if and (eq .Values.debug false) .Values.deployment.command }}
+          {{- if and (eq .Values.debug false) (not (ne (toString .Values.deployment.fastCatchup) "false")) }}
+          # the start script of the image without its fast catchup and without kmd;
+          # it ends, and with it the container, when algod is gone
           command:
-            {{- toYaml .Values.deployment.command | nindent 12 }}
+            - /bin/bash
+            - -ec
+            - |
+              [ -f data/config.json ] || cp config.json data/config.json
+              cp -f genesis/aramidmain/genesis.json data/genesis.json
+              cp -f consensus.json data/consensus.json
+              trap 'goal node stop || true; exit 0' TERM INT
+              goal node start
+              n=0
+              while kill -0 "$(cat data/algod.pid)" 2>/dev/null; do
+                [ $((n % 60)) -eq 0 ] && { date; goal node status || true; }
+                n=$((n + 1)); sleep 10 & wait $!
+              done
+              echo "algod is not running any more"; exit 1
           {{- end }}
           {{- if (eq .Values.debug false) }}
-          {{- if ne (toString .Values.deployment.restartWhenNotSynced) "false" }}
+          {{- if ne (toString .Values.deployment.fastCatchup) "false" }}
           startupProbe:
             exec:
               command:
@@ -103,8 +118,8 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 20
-            # five minutes for algod to answer; this is not the time it may take to catch up
-            failureThreshold: 30
+            # time for algod to answer, not the time it may take to catch up
+            failureThreshold: {{ .Values.deployment.startupAnswerFailureThreshold | default 30 }}
           {{- end }}
           readinessProbe:
             exec:
@@ -114,7 +129,7 @@ spec:
             initialDelaySeconds: 10
             timeoutSeconds: 10
             failureThreshold: 100
-          {{- if ne (toString .Values.deployment.restartWhenNotSynced) "false" }}
+          {{- if ne (toString .Values.deployment.fastCatchup) "false" }}
           livenessProbe:
             exec:
               command:

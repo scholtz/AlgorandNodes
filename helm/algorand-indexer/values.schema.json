@@ -19,7 +19,7 @@
         },
         "hostPathType": {
             "type": "string",
-            "description": "Type of the host paths. \"Directory\" makes a pod wait until its directory exists (for example when its disk is not mounted) instead of creating it on the system disk",
+            "description": "Type of the host paths. \"Directory\" makes a pod wait until its directory exists (for example when its disk is not mounted) instead of creating it on the system disk. Set it at the first install only: the source of an existing PersistentVolume cannot be changed, so an upgrade that adds or changes it fails until the retained volumes are deleted",
             "default": ""
         },
         "imagePullSecrets": {

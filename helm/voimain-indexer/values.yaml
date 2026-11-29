@@ -12,7 +12,7 @@ prefix: "voi-i-1-"
 ## @param nodeName Hostname of the node the optional hostPath persistent volumes are bound to
 nodeName: ""
 
-## @param hostPathType Type of the host paths. "Directory" makes a pod wait until its directory exists (for example when its disk is not mounted) instead of creating it on the system disk
+## @param hostPathType Type of the host paths. "Directory" makes a pod wait until its directory exists (for example when its disk is not mounted) instead of creating it on the system disk. Set it at the first install only: the source of an existing PersistentVolume cannot be changed, so an upgrade that adds or changes it fails until the retained volumes are deleted
 hostPathType: ""
 
 ## @param imagePullSecrets Image pull secrets applied to all pods

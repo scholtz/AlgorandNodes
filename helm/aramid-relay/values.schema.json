@@ -34,7 +34,7 @@
         },
         "configOverrides": {
             "type": "object",
-            "description": "Settings merged over the config.json of the image at every start, for example {\"Archival\": true}; the result replaces config.json on the volume, hand edits there are lost. Emptying this value again leaves the last written file in place. Archival must be set before the first start (blocks that were already removed do not come back) and needs deployment.command and deployment.restartWhenNotSynced as well",
+            "description": "Settings merged over the config.json of the image at every start, for example {\"Archival\": true}; the result replaces config.json on the volume, hand edits there are lost. Emptying this value again leaves the last written file in place. Archival must be set before the first start (blocks that were already removed do not come back) and needs deployment.fastCatchup=false",
             "default": {}
         },
         "prefix": {
@@ -188,7 +188,7 @@
                 },
                 "hostPathType": {
                     "type": "string",
-                    "description": "Type of the host path. \"Directory\" makes the pod wait until the directory exists (for example when its disk is not mounted) instead of creating it on the system disk; the directory must be writable by uid 1000",
+                    "description": "Type of the host path. \"Directory\" makes the pod wait until the directory exists (for example when its disk is not mounted) instead of creating it on the system disk; the directory must be writable by uid 1000. Set it at the first install only: the source of an existing PersistentVolume cannot be changed",
                     "default": ""
                 }
             }
@@ -236,26 +236,25 @@
                     "description": "Image tag",
                     "default": "v4.3.0-stable"
                 },
-                "command": {
-                    "type": "array",
-                    "description": "Optional command overriding the image entrypoint, which starts the node and then a fast catchup from a catchpoint. An archival node must not use fast catchup: it would miss all blocks before the catchpoint",
-                    "default": [],
-                    "items": {}
-                },
-                "restartWhenNotSynced": {
+                "fastCatchup": {
                     "type": "boolean",
-                    "description": "Restart the node when it is not synchronised: the startup and liveness probes then require \"Sync Time: 0.0s\", and the image entrypoint runs a fast catchup after the restart. With false the probes only check that the node answers. A node that synchronises from the first block (archival) needs false here and also deployment.command, because the image entrypoint itself starts a fast catchup and exits after ten minutes without synchronisation",
+                    "description": "Fast catchup. With true the image entrypoint runs: it jumps to the latest catchpoint when the node is behind, and the node is restarted when it is not synchronised (startup and liveness probes require \"Sync Time: 0.0s\"). With false the chart starts the node itself, without fast catchup and without kmd, and the probes only check that the node answers, so it synchronises block by block from where it is. Required for an archival node",
                     "default": true
                 },
                 "terminationGracePeriodSeconds": {
                     "type": "number",
-                    "description": "Seconds the node gets to stop before it is killed. Raise it when deployment.command stops the node cleanly",
+                    "description": "Seconds the node gets to stop before it is killed. Raise it together with deployment.fastCatchup=false, which stops the node cleanly",
                     "default": 3
                 },
                 "startupFailureThreshold": {
                     "type": "number",
-                    "description": "Failed startup probes (10s apart) allowed before the node is restarted. Used with deployment.restartWhenNotSynced only",
+                    "description": "Failed startup probes (10s apart) allowed before the node is restarted. Used with deployment.fastCatchup=true",
                     "default": 1000
+                },
+                "startupAnswerFailureThreshold": {
+                    "type": "number",
+                    "description": "Failed startup probes (10s apart) allowed until the node answers. Used with deployment.fastCatchup=false; raise it when a large ledger takes longer to open",
+                    "default": 30
                 },
                 "imagePullPolicy": {
                     "type": "string",

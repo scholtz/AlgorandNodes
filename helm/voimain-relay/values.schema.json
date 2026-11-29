@@ -214,7 +214,7 @@
                 },
                 "hostPathType": {
                     "type": "string",
-                    "description": "Type of the host path. \"Directory\" makes the pod wait until the directory exists (for example when its disk is not mounted) instead of creating it on the system disk",
+                    "description": "Type of the host path. \"Directory\" makes the pod wait until the directory exists (for example when its disk is not mounted) instead of creating it on the system disk. Set it at the first install only: the source of an existing PersistentVolume cannot be changed",
                     "default": ""
                 }
             }
@@ -284,13 +284,18 @@
                 },
                 "startupRequiresSync": {
                     "type": "boolean",
-                    "description": "The startup probe requires a synchronised node (\"Sync Time: 0.0s\"), so a node that does not catch up within deployment.startupFailureThreshold is restarted. With false it only checks that the node answers within five minutes; use that for an archival node, whose first synchronisation has no upper limit",
+                    "description": "The startup probe requires a synchronised node (\"Sync Time: 0.0s\"), so a node that does not catch up within deployment.startupFailureThreshold is restarted. With false it only checks that the node answers (deployment.startupAnswerFailureThreshold); use that for an archival node, whose first synchronisation has no upper limit",
                     "default": true
                 },
                 "startupFailureThreshold": {
                     "type": "number",
-                    "description": "Failed startup probes (10s apart) allowed before the node is restarted. A first sync from genesis can take many hours",
+                    "description": "Failed startup probes (10s apart) allowed before the node is restarted, with deployment.startupRequiresSync=true. A first sync from genesis can take many hours",
                     "default": 8640
+                },
+                "startupAnswerFailureThreshold": {
+                    "type": "number",
+                    "description": "Failed startup probes (10s apart) allowed until the node answers. Used with deployment.startupRequiresSync=false; raise it when a large ledger takes longer to open",
+                    "default": 30
                 },
                 "resources": {
                     "type": "object",
