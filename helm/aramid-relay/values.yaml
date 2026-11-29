@@ -31,6 +31,8 @@ serviceAVMProtocol:
   name: "aramid-avm-protocol-service"
   ## @param serviceAVMProtocol.type Type of the service
   type: "LoadBalancer"
+  ## @param serviceAVMProtocol.externalTrafficPolicy External traffic policy of a NodePort or LoadBalancer service. "Local" keeps the address of the connecting peer and answers only on the node the relay runs on
+  externalTrafficPolicy: ""
   port:
     ## @param serviceAVMProtocol.port.service Service port
     service: 14160

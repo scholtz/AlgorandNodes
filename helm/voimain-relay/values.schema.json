@@ -25,6 +25,11 @@
                     "description": "Type of the service",
                     "default": "LoadBalancer"
                 },
+                "externalTrafficPolicy": {
+                    "type": "string",
+                    "description": "External traffic policy of a NodePort or LoadBalancer service. \"Local\" keeps the address of the connecting peer and answers only on the node the relay runs on",
+                    "default": ""
+                },
                 "port": {
                     "type": "object",
                     "properties": {

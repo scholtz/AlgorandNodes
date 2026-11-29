@@ -14,6 +14,9 @@ There is no install script here. The release is installed by the `apps` playbook
   the run. To change a setting, push the change here and run `apps`;
 - the data directory is created on the server by the same playbook, owned by uid 1000.
 
+The gossip port of the relay is reachable from the internet on TCP **32087** of the server
+(a NodePort service). The SRV record that announces the relay must name this port.
+
 Check the node (read-only), on the server:
 
 ```bash

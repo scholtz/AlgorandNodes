@@ -22,9 +22,16 @@ pvcRoot:
       # Nominal: a host path is not limited by this value.
       storage: 1000Gi
 
-# Not reachable from outside the cluster yet: the server's firewall only lets SSH in.
+# The gossip port is public on TCP 32087 of the server. Other nodes find the relay through
+# the SRV records of the network, which must name this port. The namespace also has to allow
+# the traffic (`public_ports` in namespaces.yml of the config repository).
 serviceAVMProtocol:
-  type: "ClusterIP"
+  type: "NodePort"
+  # Local: the relay sees the address of each peer (connection limits per address), and with
+  # more servers in the cluster only the one running the relay answers on the port.
+  externalTrafficPolicy: "Local"
+  port:
+    node: 32087
 
 deployment:
   resources:
