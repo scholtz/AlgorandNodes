@@ -493,16 +493,6 @@ entries:
   voimain-relay:
   - apiVersion: v2
     appVersion: 5.1.1
-    created: "2026-11-29T11:35:22.163175187Z"
-    description: VOI relay node for voimain-1.0 blockchain.
-    digest: a3b72d6f9bdd97469ace40a9edbda3ee49341c4ccbeeb429accaf108dadf2509
-    name: voimain-relay
-    type: application
-    urls:
-    - https://scholtz.github.io/AlgorandNodes/helm/voimain-relay-5.1.2.tgz
-    version: 5.1.2
-  - apiVersion: v2
-    appVersion: 5.1.1
     created: "2026-11-22T21:34:25.646280697Z"
     description: VOI relay node for voimain-1.0 blockchain.
     digest: 1c30fc9d09d44b3095cbc83107680a866979ae522556be8fce2f5a224718a3bf
@@ -511,4 +501,4 @@ entries:
     urls:
     - https://scholtz.github.io/AlgorandNodes/helm/voimain-relay-5.1.1.tgz
     version: 5.1.1
-generated: "2026-11-29T11:35:22.1627004Z"
+generated: "2026-11-29T11:02:35.99393041Z"
