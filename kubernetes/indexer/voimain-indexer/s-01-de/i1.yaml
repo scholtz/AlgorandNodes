@@ -56,7 +56,7 @@ deploymentFollowerNode:
       JSON
       cp -f voimain/genesis.json data/genesis.json
       trap 'goal node stop || true; exit 0' TERM INT
-      goal node start -p s-01-de-voimain-avm-protocol-service.voimain-relay.svc.cluster.local:5010
+      goal node start -p s-01-de-voimain-avm-internal-service.voimain-relay.svc.cluster.local:5010
       while :; do date; goal node status || true; sleep 600 & wait $!; done
 
 deploymentDB:

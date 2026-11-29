@@ -9,7 +9,7 @@
         },
         "configOverrides": {
             "type": "object",
-            "description": "Settings merged into config.json of the node on the volume at every start, for example {\"Archival\": true}. Archival must be set before the first start: blocks that were already removed do not come back",
+            "description": "Settings merged over the config.json of the image at every start, for example {\"Archival\": true}; the result replaces config.json on the volume, hand edits there are lost. Emptying this value again leaves the last written file in place. Archival must be set before the first start: blocks that were already removed do not come back",
             "default": {}
         },
         "prefix": {
@@ -35,11 +35,6 @@
                     "description": "External traffic policy of a NodePort or LoadBalancer service. \"Local\" keeps the address of the connecting peer and answers only on the node the relay runs on",
                     "default": ""
                 },
-                "publishNotReadyAddresses": {
-                    "type": "boolean",
-                    "description": "Route to the relay also while it is not ready (still catching up), so that other nodes can fetch the blocks it already has",
-                    "default": false
-                },
                 "port": {
                     "type": "object",
                     "properties": {
@@ -59,6 +54,21 @@
                             "default": 5010
                         }
                     }
+                }
+            }
+        },
+        "serviceAVMInternal": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "description": "Additional ClusterIP service for the gossip port that also routes to a relay which is not ready (still catching up). For nodes inside the cluster that fetch blocks from this relay, such as the follower node of an indexer; the main service stays gated by readiness",
+                    "default": false
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Name of the service",
+                    "default": "voimain-avm-internal-service"
                 }
             }
         },
@@ -271,6 +281,11 @@
                     "type": "number",
                     "description": "Time given to the node to stop cleanly",
                     "default": 120
+                },
+                "startupRequiresSync": {
+                    "type": "boolean",
+                    "description": "The startup probe requires a synchronised node (\"Sync Time: 0.0s\"), so a node that does not catch up within deployment.startupFailureThreshold is restarted. With false it only checks that the node answers; use that for an archival node, whose first synchronisation has no upper limit",
+                    "default": true
                 },
                 "startupFailureThreshold": {
                     "type": "number",

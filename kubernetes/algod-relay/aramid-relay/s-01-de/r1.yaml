@@ -38,15 +38,21 @@ serviceAVMProtocol:
   # Local: the relay sees the address of each peer (connection limits per address), and with
   # more servers in the cluster only the one running the relay answers on the port.
   externalTrafficPolicy: "Local"
-  # Reachable while it is still catching up, so the follower node of the indexer can fetch the
-  # blocks the relay already has.
-  publishNotReadyAddresses: true
   port:
     node: 30914
 
+# A second, cluster-internal service for the gossip port that also answers while the relay is
+# catching up: the follower node of the indexer fetches the blocks the relay already has.
+# The public service above only routes to a synchronised relay.
+serviceAVMInternal:
+  enabled: true
+
 deployment:
-  # A week: the first synchronisation must not be interrupted by a restart.
-  startupFailureThreshold: 60480
+  # The probes only check that the node answers: the first synchronisation takes many hours
+  # and must not be interrupted, while a node that died is restarted within minutes.
+  restartWhenNotSynced: false
+  # time for the clean stop in the command below
+  terminationGracePeriodSeconds: 120
   # The image's own start script, without its fast catchup (and without kmd): an archival
   # node has to fetch every block from the first one.
   command:
@@ -58,7 +64,13 @@ deployment:
       cp -f consensus.json data/consensus.json
       trap 'goal node stop || true; exit 0' TERM INT
       goal node start
-      while :; do date; goal node status || true; sleep 600 & wait $!; done
+      # ends, and with it the container, when algod is gone
+      n=0
+      while kill -0 "$(cat data/algod.pid)" 2>/dev/null; do
+        [ $((n % 60)) -eq 0 ] && { date; goal node status || true; }
+        n=$((n + 1)); sleep 10 & wait $!
+      done
+      echo "algod is not running any more"; exit 1
   resources:
     requests:
       memory: "1000Mi"

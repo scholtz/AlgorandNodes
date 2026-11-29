@@ -57,7 +57,7 @@ deploymentFollowerNode:
       cp -f genesis/aramidmain/genesis.json data/genesis.json
       cp -f consensus.json data/consensus.json
       trap 'goal node stop || true; exit 0' TERM INT
-      goal node start -p s-01-de-aramid-avm-protocol-service.aramid-relay.svc.cluster.local:14160
+      goal node start -p s-01-de-aramid-avm-internal-service.aramid-relay.svc.cluster.local:14160
       while :; do date; goal node status || true; sleep 600 & wait $!; done
 
 deploymentDB:

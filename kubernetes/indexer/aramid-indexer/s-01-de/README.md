@@ -8,6 +8,14 @@ The follower node has one peer only, the archival aramid relay on the same serve
 (`kubernetes/algod-relay/aramid-relay/s-01-de`), and no DNS bootstrap. The indexer therefore
 follows that relay and stops when the relay stops.
 
+What has to exist outside this file, both in the private `config` repository:
+
+- the namespace `aramid-relay` admits namespace `aramid-indexer` on TCP 14160 (`allow_from` in
+  `namespaces.yml`). Without it the follower node has no peer at all and stays at round 0;
+- the three directories, created by the `apps` playbook from `host_dirs` in `helm.yml`: `db`
+  owned by uid 999 (postgres), `conduit` and `follow` by uid 1000. With a wrong owner the
+  database does not start, and everything else waits for it.
+
 Like the relay, the release is installed by the `apps` playbook of the `infra` repository from
 `helm.yml` of the private `config` repository, which pins the chart version and reads `i1.yaml`
 from `main` of this repository when it runs.

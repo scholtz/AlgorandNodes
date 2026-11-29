@@ -34,7 +34,7 @@
         },
         "configOverrides": {
             "type": "object",
-            "description": "Settings merged into config.json of the node on the volume at every start, for example {\"Archival\": true}. Archival must be set before the first start: blocks that were already removed do not come back",
+            "description": "Settings merged over the config.json of the image at every start, for example {\"Archival\": true}; the result replaces config.json on the volume, hand edits there are lost. Emptying this value again leaves the last written file in place. Archival must be set before the first start: blocks that were already removed do not come back",
             "default": {}
         },
         "prefix": {
@@ -60,11 +60,6 @@
                     "description": "External traffic policy of a NodePort or LoadBalancer service. \"Local\" keeps the address of the connecting peer and answers only on the node the relay runs on",
                     "default": ""
                 },
-                "publishNotReadyAddresses": {
-                    "type": "boolean",
-                    "description": "Route to the relay also while it is not ready (still catching up), so that other nodes can fetch the blocks it already has",
-                    "default": false
-                },
                 "port": {
                     "type": "object",
                     "properties": {
@@ -84,6 +79,21 @@
                             "default": 14160
                         }
                     }
+                }
+            }
+        },
+        "serviceAVMInternal": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "description": "Additional ClusterIP service for the gossip port that also routes to a relay which is not ready (still catching up). For nodes inside the cluster that fetch blocks from this relay, such as the follower node of an indexer; the main service stays gated by readiness",
+                    "default": false
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Name of the service",
+                    "default": "aramid-avm-internal-service"
                 }
             }
         },
@@ -232,9 +242,19 @@
                     "default": [],
                     "items": {}
                 },
+                "restartWhenNotSynced": {
+                    "type": "boolean",
+                    "description": "Restart the node when it is not synchronised: the startup and liveness probes then require \"Sync Time: 0.0s\", and the image entrypoint runs a fast catchup after the restart. With false the probes only check that the node answers; use that for a node that synchronises from the first block",
+                    "default": true
+                },
+                "terminationGracePeriodSeconds": {
+                    "type": "number",
+                    "description": "Seconds the node gets to stop before it is killed. Raise it when deployment.command stops the node cleanly",
+                    "default": 3
+                },
                 "startupFailureThreshold": {
                     "type": "number",
-                    "description": "Failed startup probes (10s apart) allowed before the node is restarted. A synchronisation from the first block takes many hours",
+                    "description": "Failed startup probes (10s apart) allowed before the node is restarted",
                     "default": 1000
                 },
                 "imagePullPolicy": {

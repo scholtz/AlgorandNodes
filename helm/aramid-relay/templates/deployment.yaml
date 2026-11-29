@@ -30,14 +30,15 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      terminationGracePeriodSeconds: 3
+      terminationGracePeriodSeconds: {{ .Values.deployment.terminationGracePeriodSeconds }}
       securityContext:
         fsGroup: 1000
         runAsUser: 1000
         runAsGroup: 1000
       {{- if .Values.configOverrides }}
       initContainers:
-        # same preparation as the image does on its first start, then the overrides on top
+        # same preparation as the image does on its first start, then config.json is rebuilt:
+        # the config of the image with the overrides on top
         - name: config
           image: {{ .Values.deployment.image }}:{{ .Values.deployment.tag }}
           imagePullPolicy: {{ .Values.deployment.imagePullPolicy }}
@@ -47,7 +48,7 @@ spec:
             - |
               cd /app
               cp --update=none config.json data/config.json
-              jq -s '.[0] * .[1]' data/config.json /overrides/config.json > data/config.json.new
+              jq -s '.[0] * .[1]' config.json /overrides/config.json > data/config.json.new
               mv data/config.json.new data/config.json
           securityContext:
             runAsUser: 1000
@@ -81,6 +82,7 @@ spec:
             {{- toYaml .Values.deployment.command | nindent 12 }}
           {{- end }}
           {{- if (eq .Values.debug false) }}
+          {{- if .Values.deployment.restartWhenNotSynced }}
           startupProbe:
             exec:
               command:
@@ -89,6 +91,20 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 10
             failureThreshold: {{ .Values.deployment.startupFailureThreshold }}
+          {{- else }}
+          # only checks that the node answers: a node that is catching up is never restarted,
+          # a node that died is restarted within minutes
+          startupProbe:
+            exec:
+              command:
+                - /bin/bash
+                - -c
+                - goal node status > /dev/null
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 20
+            failureThreshold: {{ .Values.deployment.startupFailureThreshold }}
+          {{- end }}
           readinessProbe:
             exec:
               command:
@@ -97,6 +113,7 @@ spec:
             initialDelaySeconds: 10
             timeoutSeconds: 10
             failureThreshold: 100
+          {{- if .Values.deployment.restartWhenNotSynced }}
           livenessProbe:
             exec:
               command:
@@ -106,6 +123,18 @@ spec:
             timeoutSeconds: 10
             failureThreshold: 6
             terminationGracePeriodSeconds: 60
+          {{- else }}
+          livenessProbe:
+            exec:
+              command:
+                - /bin/bash
+                - -c
+                - goal node status > /dev/null
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 20
+            failureThreshold: 10
+          {{- end }}
           {{- end }}
           ports:
             - containerPort: 14160

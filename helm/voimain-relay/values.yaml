@@ -7,7 +7,7 @@
 debug: false
 
 ## @section Node configuration
-## @param configOverrides Settings merged into config.json of the node on the volume at every start, for example {"Archival": true}. Archival must be set before the first start: blocks that were already removed do not come back
+## @param configOverrides Settings merged over the config.json of the image at every start, for example {"Archival": true}; the result replaces config.json on the volume, hand edits there are lost. Emptying this value again leaves the last written file in place. Archival must be set before the first start: blocks that were already removed do not come back
 configOverrides: {}
 
 ## @section Prefix
@@ -22,8 +22,6 @@ serviceAVMProtocol:
   type: 'LoadBalancer'
   ## @param serviceAVMProtocol.externalTrafficPolicy External traffic policy of a NodePort or LoadBalancer service. "Local" keeps the address of the connecting peer and answers only on the node the relay runs on
   externalTrafficPolicy: ""
-  ## @param serviceAVMProtocol.publishNotReadyAddresses Route to the relay also while it is not ready (still catching up), so that other nodes can fetch the blocks it already has
-  publishNotReadyAddresses: false
   port:
     ## @param serviceAVMProtocol.port.service Service port
     service: 5010
@@ -31,6 +29,13 @@ serviceAVMProtocol:
     node: 0
     ## @param serviceAVMProtocol.port.target Target port. Must match NetAddress in the node config.json
     target: 5010
+
+## @section Internal service for the gossip protocol
+serviceAVMInternal:
+  ## @param serviceAVMInternal.enabled Additional ClusterIP service for the gossip port that also routes to a relay which is not ready (still catching up). For nodes inside the cluster that fetch blocks from this relay, such as the follower node of an indexer; the main service stays gated by readiness
+  enabled: false
+  ## @param serviceAVMInternal.name Name of the service
+  name: 'voimain-avm-internal-service'
 
 ## @section Service for algod protocol
 serviceAlgodProtocol:
@@ -125,6 +130,8 @@ deployment:
   imagePullPolicy: IfNotPresent
   ## @param deployment.terminationGracePeriodSeconds Time given to the node to stop cleanly
   terminationGracePeriodSeconds: 120
+  ## @param deployment.startupRequiresSync The startup probe requires a synchronised node ("Sync Time: 0.0s"), so a node that does not catch up within deployment.startupFailureThreshold is restarted. With false it only checks that the node answers; use that for an archival node, whose first synchronisation has no upper limit
+  startupRequiresSync: true
   ## @param deployment.startupFailureThreshold Failed startup probes (10s apart) allowed before the node is restarted. A first sync from genesis can take many hours
   startupFailureThreshold: 8640
   resources:

@@ -40,13 +40,19 @@ serviceAVMProtocol:
   # Local: the relay sees the address of each peer (connection limits per address), and with
   # more servers in the cluster only the one running the relay answers on the port.
   externalTrafficPolicy: "Local"
-  # Reachable while it is still catching up, so the follower node of the indexer can fetch the
-  # blocks the relay already has.
-  publishNotReadyAddresses: true
   port:
     node: 32087
 
+# A second, cluster-internal service for the gossip port that also answers while the relay is
+# catching up: the follower node of the indexer fetches the blocks the relay already has.
+# The public service above only routes to a synchronised relay.
+serviceAVMInternal:
+  enabled: true
+
 deployment:
+  # The first synchronisation of an archival node takes days: the startup probe only checks
+  # that the node answers, so it is not restarted while catching up.
+  startupRequiresSync: false
   resources:
     requests:
       memory: "1000Mi"

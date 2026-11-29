@@ -85,6 +85,8 @@ The repository is `biatec-repo` on Artifact Hub (`helm/artifacthub-repo.yml`). T
 
 ## Working notes
 
+- Finish what was asked. A change goes: branch, pull request, code review, fix the findings, review again until a review comes back clean, then merge to `main` yourself (when the `Helm charts` check is green) and carry on with what the request implies (wait for the charts to be republished, deploy, verify). Do not stop to ask for the merge. Still ask first before anything destructive or irreversible.
+
 - Shell scripts are bash with LF endings. They are run on Linux. This machine is Windows, so use Git Bash or WSL, and don't convert line endings.
 - Building or pushing images needs Docker and Docker Hub credentials; `helm` is needed for the charts. Don't run `docker push`, `kubectl apply` or `helm` against real clusters unless the user asks.
 - After changing a chart's `values.yaml`, regenerate the README and schema docs and schema (see `helm/reindex.sh`). Do not change the chart version; pushing to `main` recreates the published package of the current version.

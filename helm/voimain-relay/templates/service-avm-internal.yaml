@@ -1,0 +1,17 @@
+{{- if .Values.serviceAVMInternal.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.prefix }}{{ .Values.serviceAVMInternal.name }}
+spec:
+  type: ClusterIP
+  # also while the relay is catching up: it serves the blocks it already has
+  publishNotReadyAddresses: true
+  selector:
+    {{ .Values.deployment.label.key }}: {{ .Values.prefix }}{{ .Values.deployment.label.value }}
+  ports:
+    - name: avm-port
+      protocol: TCP
+      port: {{ .Values.serviceAVMProtocol.port.service }}
+      targetPort: {{ .Values.serviceAVMProtocol.port.target }}
+{{- end }}
