@@ -648,6 +648,14 @@
                     "description": "Image pull policy",
                     "default": "IfNotPresent"
                 },
+                "command": {
+                    "type": "array",
+                    "description": "Optional command overriding the image entrypoint. Empty: the image starts its own script (/data/run.sh, through bash)",
+                    "default": [],
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "genesis": {
                     "type": "string",
                     "description": "Path to the genesis file of the chain inside the indexer image",

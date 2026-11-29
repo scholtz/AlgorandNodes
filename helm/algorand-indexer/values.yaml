@@ -272,6 +272,11 @@ deploymentIndexer:
   tag: "v3.11.1-stable"
   ## @param deploymentIndexer.imagePullPolicy Image pull policy
   imagePullPolicy: IfNotPresent
+  ## @param deploymentIndexer.command Command of the indexer container. The default starts the daemon directly, so that a stop signal reaches it and a crash ends the container; it also works with images whose /app/run.sh cannot be executed directly (no interpreter line, "exec format error"). Empty: the image entrypoint. An upgrade with --reuse-values keeps the values of the old release and so does not get this default: set it explicitly there
+  command:
+    - /bin/bash
+    - -c
+    - exec algorand-indexer daemon
   ## @param deploymentIndexer.genesis Path to the genesis file of the chain inside the indexer image
   genesis: "/app/genesis/mainnet/genesis.json"
   resources:

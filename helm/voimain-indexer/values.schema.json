@@ -654,6 +654,18 @@
                     "description": "Image pull policy",
                     "default": "IfNotPresent"
                 },
+                "command": {
+                    "type": "array",
+                    "description": "Command of the indexer container. The default starts the daemon directly, so that a stop signal reaches it and a crash ends the container; it also works with images whose /app/run.sh cannot be executed directly (no interpreter line, \"exec format error\"). Empty: the image entrypoint. An upgrade with --reuse-values keeps the values of the old release and so does not get this default: set it explicitly there",
+                    "default": [
+                        "/bin/bash",
+                        "-c",
+                        "exec algorand-indexer daemon"
+                    ],
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "genesis": {
                     "type": "string",
                     "description": "Path to the genesis file of the chain inside the indexer image",
