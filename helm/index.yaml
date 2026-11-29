@@ -298,9 +298,9 @@ entries:
         url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
     apiVersion: v2
     appVersion: 5.1.1
-    created: "2026-11-29T11:44:08.058083886Z"
+    created: "2026-11-29T17:42:22.046192449Z"
     description: Aramid relay node for aramidmain-1.0 blockchain.
-    digest: 65521e171a715bef90b1508d2e398a9a6c27a3c89cf314491837285f8bb10438
+    digest: 201b305526ed3e793449f0324f3cf539ddd1f7ee79d4d3affef3ac90461c32e6
     home: https://aramid.finance
     maintainers:
     - email: helm-aramid@biatec.io
@@ -538,12 +538,12 @@ entries:
   voimain-relay:
   - apiVersion: v2
     appVersion: 5.1.1
-    created: "2026-11-29T11:44:08.058431362Z"
+    created: "2026-11-29T17:42:22.046675876Z"
     description: VOI relay node for voimain-1.0 blockchain.
-    digest: dc8317fc3f0c1c18edf52d03759264ee0bbc013e4ce815d1af9b2fd619869ec4
+    digest: 200428a54edbb071a5e145d2f8d1458d2a16f7430aa0a6130df28aac3d26d8e5
     name: voimain-relay
     type: application
     urls:
     - https://scholtz.github.io/AlgorandNodes/helm/voimain-relay-5.1.1.tgz
     version: 5.1.1
-generated: "2026-11-29T11:47:22.372055218Z"
+generated: "2026-11-29T17:42:22.045719616Z"
