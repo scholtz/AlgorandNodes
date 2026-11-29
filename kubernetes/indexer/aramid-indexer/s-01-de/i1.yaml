@@ -1,7 +1,8 @@
 # Aramid indexer on server s-01-de (chart helm/aramid-indexer): postgres, follower node,
 # conduit and the indexer API. Data on the second NVMe data drive, the other one than the
 # relay of this network uses. Deployed by the `apps` playbook of the infra repository, which
-# reads this file from `main` (see README.md in this directory). Image tags: chart defaults.
+# reads this file from `main` (see README.md in this directory). Image tags: chart defaults, except
+# the indexer API image, which is pinned below.
 
 prefix: "s-01-de-"
 
@@ -58,9 +59,10 @@ deploymentFollowerNode:
       while :; do date; goal node status || true; sleep 600 & wait $!; done
 
 deploymentIndexer:
-  # The chart default (v3.11.1-stable) was never published: scholtz2/aramid-indexer is a patched
-  # build made by hand, and v3.9.0-stable is its latest tag. Remove this line once the image of
-  # the chart version exists on Docker Hub.
+  # Pinned, and not moved by any release script: scholtz2/aramid-indexer is a patched build made
+  # by hand, and the tag the chart names by default was not on Docker Hub when this was written
+  # (2026-11-29). Check the tags there before a chart bump; remove this line once the image of
+  # the chart version exists.
   tag: "v3.9.0-stable"
   # where the image keeps the file (its working directory is /data, not /app)
   genesis: "/data/genesis/aramidmain/genesis.json"
