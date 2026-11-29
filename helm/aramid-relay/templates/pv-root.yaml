@@ -1,10 +1,11 @@
 {{- if .Values.pvRoot.hostPath }}
+{{- $_ := required "nodeName must be set when pvRoot.hostPath is used" .Values.nodeName }}
 apiVersion: v1
 kind: PersistentVolume
 metadata:
   name: {{ .Values.prefix }}{{ .Values.pvRoot.name }}
 spec:
-  {{- if .Values.nodeName }}
+  # the directory exists on this node only: the scheduler places the pod there
   nodeAffinity:
     required:
       nodeSelectorTerms:
@@ -13,12 +14,15 @@ spec:
               operator: In
               values:
                 - {{ .Values.nodeName }}
-  {{- end }}
-  storageClassName: {{ .Values.pvcRoot.storageClassName }}
+  storageClassName: {{ .Values.pvcRoot.storageClassName | quote }}
+  persistentVolumeReclaimPolicy: Retain
   capacity:
     storage: {{ .Values.pvcRoot.resources.requests.storage }}
   accessModes:
-    - ReadWriteOnce
+    - {{ .Values.pvcRoot.accessMode }}
   hostPath:
     path: {{ .Values.pvRoot.hostPath }}
+    {{- with .Values.pvRoot.hostPathType }}
+    type: {{ . }}
+    {{- end }}
 {{- end }}

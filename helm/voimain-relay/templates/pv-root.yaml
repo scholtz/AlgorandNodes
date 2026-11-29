@@ -18,8 +18,12 @@ spec:
   storageClassName: {{ .Values.pvcRoot.storageClassName | quote }}
   capacity:
     storage: {{ .Values.pvcRoot.resources.requests.storage }}
+  persistentVolumeReclaimPolicy: Retain
   accessModes:
     - {{ .Values.pvcRoot.accessMode }}
   hostPath:
     path: {{ .Values.pvRoot.hostPath }}
+    {{- with .Values.pvRoot.hostPathType }}
+    type: {{ . }}
+    {{- end }}
 {{- end }}

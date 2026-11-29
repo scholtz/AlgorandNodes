@@ -4,6 +4,9 @@ metadata:
   name: {{ .Values.prefix }}{{ .Values.serviceAVMProtocol.name }}
 spec:
   type: {{ .Values.serviceAVMProtocol.type }}
+  {{- if and .Values.serviceAVMProtocol.externalTrafficPolicy (ne .Values.serviceAVMProtocol.type "ClusterIP") }}
+  externalTrafficPolicy: {{ .Values.serviceAVMProtocol.externalTrafficPolicy }}
+  {{- end }}
   selector:
     {{ .Values.deployment.label.key }}: {{ .Values.prefix }}{{ .Values.deployment.label.value }}
   ports:

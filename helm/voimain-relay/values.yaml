@@ -16,6 +16,8 @@ serviceAVMProtocol:
   name: 'voimain-avm-protocol-service'
   ## @param serviceAVMProtocol.type Type of the service
   type: 'LoadBalancer'
+  ## @param serviceAVMProtocol.externalTrafficPolicy External traffic policy of a NodePort or LoadBalancer service. "Local" keeps the address of the connecting peer and answers only on the node the relay runs on
+  externalTrafficPolicy: ""
   port:
     ## @param serviceAVMProtocol.port.service Service port
     service: 5010
@@ -66,8 +68,8 @@ pvcRoot:
       storage: 50Gi
 
 ## @section Node name
-## Used to pin the deployment to a specific node, e.g. together with hostPath.
-## @param nodeName Name of the node
+## Pins the deployment and the hostPath volume to one node (value of its kubernetes.io/hostname label).
+## @param nodeName Name of the node the relay must run on. Required with pvRoot.hostPath
 nodeName: ""
 
 ## @section Scheduling
@@ -86,6 +88,8 @@ pvRoot:
   name: "voimain-relay-root-pv"
   ## @param pvRoot.hostPath Host path for the PV. When set, the PV is created and bound to the PVC
   hostPath: ""
+  ## @param pvRoot.hostPathType Type of the host path. "Directory" makes the pod wait until the directory exists (for example when its disk is not mounted) instead of creating it on the system disk
+  hostPathType: ""
 
 ## @section Deployment details
 deployment:

@@ -1,0 +1,43 @@
+# Voi mainnet relay on server s-01-de (chart helm/voimain-relay), data on the second NVMe data
+# drive. Deployed by the `apps` playbook of the infra repository, which reads this file from
+# `main` (see README.md in this directory). Image tag: the chart default.
+
+prefix: "s-01-de-"
+
+# The data directory exists on this server only. The volume carries a node affinity for it and
+# the pod a node selector, so the relay stays on this server when the cluster gets more nodes.
+nodeName: "s-01-de"
+
+pvRoot:
+  hostPath: "/mnt/nvme2/voimain-relay"
+  # The pod waits when the directory is missing (drive not mounted) instead of filling the
+  # system disk.
+  hostPathType: "Directory"
+
+pvcRoot:
+  # Only a name that ties claim and volume together: no provisioner, no StorageClass object.
+  storageClassName: "hostpath-s-01-de-nvme2"
+  resources:
+    requests:
+      # Nominal: a host path is not limited by this value.
+      storage: 1000Gi
+
+# The gossip port is public on TCP 32087 of the server. Other nodes find the relay through
+# the SRV records of the network, which must name this port. The namespace also has to allow
+# the traffic (`public_ports` in namespaces.yml of the config repository).
+serviceAVMProtocol:
+  type: "NodePort"
+  # Local: the relay sees the address of each peer (connection limits per address), and with
+  # more servers in the cluster only the one running the relay answers on the port.
+  externalTrafficPolicy: "Local"
+  port:
+    node: 32087
+
+deployment:
+  resources:
+    requests:
+      memory: "1000Mi"
+      cpu: "1000m"
+    limits:
+      memory: "16000Mi"
+      cpu: "8000m"

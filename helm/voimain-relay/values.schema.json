@@ -25,6 +25,11 @@
                     "description": "Type of the service",
                     "default": "LoadBalancer"
                 },
+                "externalTrafficPolicy": {
+                    "type": "string",
+                    "description": "External traffic policy of a NodePort or LoadBalancer service. \"Local\" keeps the address of the connecting peer and answers only on the node the relay runs on",
+                    "default": ""
+                },
                 "port": {
                     "type": "object",
                     "properties": {
@@ -154,7 +159,7 @@
         },
         "nodeName": {
             "type": "string",
-            "description": "Name of the node",
+            "description": "Name of the node the relay must run on. Required with pvRoot.hostPath",
             "default": ""
         },
         "imagePullSecrets": {
@@ -185,6 +190,11 @@
                 "hostPath": {
                     "type": "string",
                     "description": "Host path for the PV. When set, the PV is created and bound to the PVC",
+                    "default": ""
+                },
+                "hostPathType": {
+                    "type": "string",
+                    "description": "Type of the host path. \"Directory\" makes the pod wait until the directory exists (for example when its disk is not mounted) instead of creating it on the system disk",
                     "default": ""
                 }
             }

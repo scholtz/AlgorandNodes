@@ -31,6 +31,8 @@ serviceAVMProtocol:
   name: "aramid-avm-protocol-service"
   ## @param serviceAVMProtocol.type Type of the service
   type: "LoadBalancer"
+  ## @param serviceAVMProtocol.externalTrafficPolicy External traffic policy of a NodePort or LoadBalancer service. "Local" keeps the address of the connecting peer and answers only on the node the relay runs on
+  externalTrafficPolicy: ""
   port:
     ## @param serviceAVMProtocol.port.service Service port
     service: 14160
@@ -64,10 +66,15 @@ pvcRoot:
       ## @param pvcRoot.resources.requests.storage Requested storage size
       storage: 50Gi
 
-# Used to set the storage and deployment to specific node. If used with hostPath for example. This has priority over deployment.nodeSelector
+# Pins the deployment and the hostPath volume to one node (value of its kubernetes.io/hostname label).
+# Required with pvRoot.hostPath. This has priority over deployment.nodeSelector
 ## @section Node Name
-## @param nodeName Name of the node
+## @param nodeName Name of the node the relay must run on
 nodeName: ""
+
+## @section Scheduling
+## @param tolerations Pod tolerations
+tolerations: []
 
 # The best storage is block device using nvme SSD drives
 # If hosted directly on server, use hostPath
@@ -75,8 +82,10 @@ nodeName: ""
 pvRoot:
   ## @param pvRoot.name Name of the PV
   name: "aramid-relay-mainnet-root-pv"
-  ## @param pvRoot.hostPath Host path for the PV
+  ## @param pvRoot.hostPath Host path for the PV. When set, the PV is created on the node given in nodeName and bound to the PVC
   hostPath: ""
+  ## @param pvRoot.hostPathType Type of the host path. "Directory" makes the pod wait until the directory exists (for example when its disk is not mounted) instead of creating it on the system disk; the directory must be writable by uid 1000
+  hostPathType: ""
 
 ## @section Deployment details
 deployment:
@@ -89,7 +98,7 @@ deployment:
     key: "app"
     ## @param deployment.label.value Label value
     value: "aramid-relay-mainnet"
-  ## @param deployment.nodeSelector Node selector for scheduling
+  ## @param deployment.nodeSelector Name of the node to run on, used when nodeName is empty
   nodeSelector: ""
   ## @param deployment.image Image name
   image: scholtz2/aramid-algo-node
