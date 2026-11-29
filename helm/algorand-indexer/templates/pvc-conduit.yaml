@@ -8,7 +8,7 @@ spec:
   {{- end }}
   {{- if .Values.pvConduit.hostPath }}
   # quoted: an empty class must stay "" to match the volume, not become the default class
-  storageClassName: {{ .Values.pvcConduit.storageClassName | quote }}
+  storageClassName: {{ .Values.pvcConduit.storageClassName | default "" | quote }}
   {{- else }}
   storageClassName: {{ .Values.pvcConduit.storageClassName }}
   {{- end }}

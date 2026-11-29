@@ -7,7 +7,7 @@ spec:
   # bound to the volume of this release only, never to another volume of the same class
   volumeName: {{ .Values.prefix }}{{ .Values.pvRoot.name }}
   {{- end }}
-  storageClassName: {{ .Values.pvcRoot.storageClassName | quote }}
+  storageClassName: {{ .Values.pvcRoot.storageClassName | default "" | quote }}
   accessModes:
     - {{ .Values.pvcRoot.accessMode }}
   resources:

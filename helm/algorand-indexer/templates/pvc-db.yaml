@@ -8,7 +8,7 @@ spec:
   {{- end }}
   {{- if .Values.pvDB.hostPath }}
   # quoted: an empty class must stay "" to match the volume, not become the default class
-  storageClassName: {{ .Values.pvcDB.storageClassName | quote }}
+  storageClassName: {{ .Values.pvcDB.storageClassName | default "" | quote }}
   {{- else }}
   storageClassName: {{ .Values.pvcDB.storageClassName }}
   {{- end }}

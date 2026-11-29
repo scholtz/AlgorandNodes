@@ -59,6 +59,14 @@ for chart in aramid-indexer voimain-indexer algorand-indexer; do
     render "$chart" --set nodeName=n1 --set hostPathType=Directory --set pvDB.hostPath=/mnt/x/db \
         --set pvConduit.hostPath=/mnt/x/conduit --set pvFollowNode.hostPath=/mnt/x/follow
     render "$chart" --set hostPathType=null
-    render "$chart" --set nodeName=n1 --set pvDB.hostPath=/mnt/x/db --set pvcDB.storageClassName=
+    # an empty or missing class of a host-path volume must be rendered as "", on both sides
+    for class in "" null; do
+        if [ "$(helm template test "$chart" --set nodeName=n1 --set pvDB.hostPath=/mnt/x/db \
+            --set "pvcDB.storageClassName=$class" | grep -c 'storageClassName: ""')" != 2 ]; then
+            echo "::error::$chart: storage class '$class' of the host-path DB volume is not rendered as \"\""
+            exit 1
+        fi
+    done
+    render "$chart" --set nodeName=n1 --set pvDB.hostPath=/mnt/x/db --set pvcDB.accessMode=ReadWriteOncePod
 done
 echo "all renders as expected"
