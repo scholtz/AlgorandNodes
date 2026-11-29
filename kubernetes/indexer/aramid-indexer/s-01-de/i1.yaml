@@ -57,6 +57,14 @@ deploymentFollowerNode:
       goal node start -p s-01-de-aramid-avm-internal-service.aramid-relay.svc.cluster.local:14160
       while :; do date; goal node status || true; sleep 600 & wait $!; done
 
+deploymentIndexer:
+  # The chart default (v3.11.1-stable) was never published: scholtz2/aramid-indexer is a patched
+  # build made by hand, and v3.9.0-stable is its latest tag. Remove this line once the image of
+  # the chart version exists on Docker Hub.
+  tag: "v3.9.0-stable"
+  # where the image keeps the file (its working directory is /data, not /app)
+  genesis: "/data/genesis/aramidmain/genesis.json"
+
 deploymentDB:
   resources:
     requests:
