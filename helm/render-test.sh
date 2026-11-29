@@ -77,9 +77,10 @@ for chart in aramid-indexer voimain-indexer algorand-indexer; do
     render "$chart" --set nodeName=n1 --set hostPathType=Directory --set pvDB.hostPath=/mnt/x/db \
         --set pvConduit.hostPath=/mnt/x/conduit --set pvFollowNode.hostPath=/mnt/x/follow
     render "$chart" --set hostPathType=null --set deploymentIndexer.command=null
-    out=$(helm template test "$chart" --set 'deploymentIndexer.command={/bin/bash,/app/run.sh}')
-    if ! grep -q -- '- /app/run.sh' <<< "$out"; then
-        echo "::error::$chart: deploymentIndexer.command is not rendered"
+    # every item of the command is a string, also one that looks like a number
+    out=$(helm template test "$chart" --set 'deploymentIndexer.command={sleep,3600}')
+    if ! grep -q -- '- "3600"' <<< "$out"; then
+        echo "::error::$chart: deploymentIndexer.command is not rendered as strings"
         exit 1
     fi
     # an empty or missing class of a host-path volume must be rendered as "", on both sides

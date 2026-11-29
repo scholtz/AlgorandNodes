@@ -272,8 +272,11 @@ deploymentIndexer:
   tag: "v3.11.1-stable"
   ## @param deploymentIndexer.imagePullPolicy Image pull policy
   imagePullPolicy: IfNotPresent
-  ## @param deploymentIndexer.command Optional command overriding the image entrypoint, for example ["/bin/bash", "/app/run.sh"] for an image whose start script cannot be executed directly
-  command: []
+  ## @param deploymentIndexer.command Command of the indexer container. The default starts the daemon directly, so that a stop signal reaches it and a crash ends the container; it also works with images whose /app/run.sh cannot be executed directly (no interpreter line, "exec format error"). Empty: the image entrypoint
+  command:
+    - /bin/bash
+    - -c
+    - exec algorand-indexer daemon
   ## @param deploymentIndexer.genesis Path to the genesis file of the chain inside the indexer image
   genesis: "/app/genesis/mainnet/genesis.json"
   resources:
