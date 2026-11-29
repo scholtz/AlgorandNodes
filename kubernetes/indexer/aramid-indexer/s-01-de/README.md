@@ -20,6 +20,11 @@ Like the relay, the release is installed by the `apps` playbook of the `infra` r
 `helm.yml` of the private `config` repository, which pins the chart version and reads `i1.yaml`
 from `main` of this repository when it runs.
 
+The indexer API runs image `scholtz2/aramid-indexer:v3.9.0-stable`, pinned in `i1.yaml`, because
+the tag the chart named by default did not exist on Docker Hub on 2026-11-29. That image is
+built by hand (`docker/indexer/aramidmain/aramid-indexer-<ver>.sh`); no release script moves
+the pin, so look at it whenever the chart version is raised.
+
 Not public: there is no Ingress, and the database password and API tokens are the chart
 defaults. Before the API is published they have to be replaced, and they must not be written
 into this (public) file.
