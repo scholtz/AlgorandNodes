@@ -10,7 +10,8 @@
 # Signing: when HELM_GPG_PRIVATE_KEY (ASCII armored private key, "gpg --armor --export-secret-keys")
 # is set, new packages are signed and a .prov provenance file is published next to each .tgz.
 # HELM_GPG_PASSPHRASE is needed only if the key has a passphrase. The key must be the one
-# published in helm/pubkey.asc. Without HELM_GPG_PRIVATE_KEY the packages are not signed.
+# published in helm/pubkey.asc. All published charts must be signed: in GitHub Actions the script
+# refuses to publish without HELM_GPG_PRIVATE_KEY (it is optional only with --no-push or locally).
 #
 # Chart versions always equal the algod / indexer version and are never bumped for chart-only
 # changes. When the sources of a chart differ from its published package of the same version, the
@@ -43,6 +44,10 @@ trap cleanup EXIT
 signArgs=()
 setup_signing() {
     if [ "${HELM_GPG_PRIVATE_KEY:-}" == "" ]; then
+        if [ $push -eq 1 ] && [ "${GITHUB_ACTIONS:-}" == "true" ]; then
+            echo "::error::HELM_GPG_PRIVATE_KEY secret is not set. All published charts must be signed."
+            return 1
+        fi
         echo "HELM_GPG_PRIVATE_KEY is not set, charts are not signed"
         return 0
     fi
