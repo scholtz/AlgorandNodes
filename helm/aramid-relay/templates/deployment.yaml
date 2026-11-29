@@ -39,7 +39,7 @@ spec:
       {{- if not (kindIs "invalid" .Values.deployment.terminationGracePeriodSeconds) }}
       {{- $grace = int .Values.deployment.terminationGracePeriodSeconds }}
       {{- end }}
-      {{- if and (eq .Values.debug false) (not (ne (toString .Values.deployment.fastCatchup) "false")) }}
+      {{- if and (not .Values.debug) (not (ne (toString .Values.deployment.fastCatchup) "false")) }}
       {{- $grace = max $grace 120 }}
       {{- end }}
       terminationGracePeriodSeconds: {{ $grace }}
@@ -91,10 +91,10 @@ spec:
             limits:
               memory: {{ .Values.deployment.resources.limits.memory }}
               cpu: {{ .Values.deployment.resources.limits.cpu }}
-          {{- if (eq .Values.debug true) }}
+          {{- if .Values.debug }}
           command: ['/bin/bash', '-ec', 'while :; do date; sleep 60 ; done']
           {{- end }}
-          {{- if and (eq .Values.debug false) (not (ne (toString .Values.deployment.fastCatchup) "false")) }}
+          {{- if and (not .Values.debug) (not (ne (toString .Values.deployment.fastCatchup) "false")) }}
           # the start script of the image (docker/algod-relay/aramidmain/context-aramid/run.sh)
           # without its fast catchup and without kmd: keep the two in step. It ends, and with
           # it the container, when algod is gone
@@ -109,14 +109,14 @@ spec:
               # in the background: bash handles a signal only between foreground commands
               goal node start & wait $!
               n=0
-              while kill -0 "$(cat data/algod.pid)" 2>/dev/null; do
+              while kill -0 "$(cat data/algod.pid 2>/dev/null)" 2>/dev/null; do
                 [ $((n % 60)) -eq 0 ] && { date; goal node status || true; }
                 n=$((n + 1)); sleep 10 & wait $!
               done
               [ -f /tmp/stopping ] && exit 0
               echo "algod is not running any more"; exit 1
           {{- end }}
-          {{- if (eq .Values.debug false) }}
+          {{- if (not .Values.debug) }}
           {{- if ne (toString .Values.deployment.fastCatchup) "false" }}
           startupProbe:
             exec:
@@ -125,6 +125,7 @@ spec:
                 - /app/health.sh
             initialDelaySeconds: 10
             periodSeconds: 10
+            timeoutSeconds: 10
             failureThreshold: {{ .Values.deployment.startupFailureThreshold | default 1000 }}
           {{- else }}
           # only checks that the node answers: a node that is catching up is never restarted,
@@ -172,7 +173,7 @@ spec:
             failureThreshold: 10
           {{- end }}
           {{- end }}
-          {{- if and (eq .Values.debug false) (not (ne (toString .Values.deployment.fastCatchup) "false")) }}
+          {{- if and (not .Values.debug) (not (ne (toString .Values.deployment.fastCatchup) "false")) }}
           lifecycle:
             preStop:
               exec:

@@ -37,6 +37,11 @@ render aramid-relay --set configOverrides=null --set serviceAVMInternal=null --s
     --set deployment.fastCatchup=null --set deployment.terminationGracePeriodSeconds=null \
     --set deployment.startupFailureThreshold=null --set deployment.startupAnswerFailureThreshold=null \
     --set pvRoot.hostPathType=null --set serviceAVMProtocol.externalTrafficPolicy=null
+render aramid-relay --set debug=null --set configOverrides.Archival=true --set deployment.fastCatchup=false
+if ! helm template test aramid-relay --set debug=null --set deployment.fastCatchup=false | grep -q "goal node start & wait"; then
+    echo "::error::aramid-relay: fastCatchup=false without a debug value does not use the chart's start script"
+    exit 1
+fi
 must_fail "needs deployment.fastCatchup=false" aramid-relay --set configOverrides.Archival=true
 must_fail "needs deployment.fastCatchup=false" aramid-relay --set configOverrides.archival=true
 must_fail "nodeName must be set" aramid-relay --set pvRoot.hostPath=/mnt/x
