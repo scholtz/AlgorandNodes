@@ -1,3 +1,4 @@
+#!/bin/bash
 echo "starting indexer"
 date
 sleep 1

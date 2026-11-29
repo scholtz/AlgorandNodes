@@ -33,6 +33,9 @@ spec:
           imagePullPolicy: {{ .Values.deploymentIndexer.imagePullPolicy }}
           {{- if .Values.debug }}
           command: ['/bin/bash', '-ec', 'while :; do date; sleep 60 ; done']
+          {{- else if .Values.deploymentIndexer.command }}
+          command:
+            {{- toYaml .Values.deploymentIndexer.command | nindent 12 }}
           {{- end }}
           resources:
             requests:
