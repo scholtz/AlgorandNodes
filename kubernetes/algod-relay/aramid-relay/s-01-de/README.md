@@ -7,6 +7,9 @@ to it.
 The relay is archival (`configOverrides`): the indexer on the same server
 (`kubernetes/indexer/aramid-indexer/s-01-de`) reads the whole chain from it.
 
+`/mnt/nvme1/aramid-relay` on the server is the data of the first, non-archival installation of
+2026-11-29. Nothing uses it any more; it can be deleted at any time.
+
 There is no install script here. The release is installed by the `apps` playbook of the
 `infra` repository (workflow **Run playbook**, playbook **apps**), which reads the release from
 `helm.yml` of the private `config` repository:

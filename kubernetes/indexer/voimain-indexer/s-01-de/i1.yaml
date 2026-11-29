@@ -39,6 +39,11 @@ pvcFollowNode:
 # The follower node takes its blocks from our own relay on this server and from nowhere else:
 # the relay is its only peer and the DNS bootstrap of the network is switched off. The relay is
 # archival, and the indexer cannot get ahead of it.
+#
+# The peer below is the internal gossip service of the relay values
+# (kubernetes/algod-relay/voimain-relay/s-01-de/r1.yaml: prefix, serviceAVMInternal, port) in
+# namespace voimain-relay. The other lines repeat what the image and the chart do by default
+# (deploymentFollowerNode.command in helm/voimain-indexer/values.yaml): keep them in step.
 deploymentFollowerNode:
   command:
     - /bin/bash

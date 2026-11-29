@@ -46,6 +46,11 @@ serviceAVMProtocol:
 # A second, cluster-internal service for the gossip port that also answers while the relay is
 # catching up: the follower node of the indexer fetches the blocks the relay already has.
 # The public service above only routes to a synchronised relay.
+#
+# The indexer values (kubernetes/indexer/voimain-indexer/s-01-de/i1.yaml) name this service as
+# s-01-de-voimain-avm-internal-service.voimain-relay.svc.cluster.local:5010. When `prefix`, the name
+# of this service, the namespace or the gossip port change, change that file too: a follower
+# node with a wrong peer name just stops, without an error.
 serviceAVMInternal:
   enabled: true
 
