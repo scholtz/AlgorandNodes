@@ -1,11 +1,8 @@
 # voimain relay on s-01-de
 
 `r1.yaml` holds the Helm values of the `voimain-relay` chart for server `s-01-de` of the biatec
-Kubernetes cluster. The relay keeps its data in `/mnt/nvme2/voimain-relay-archival` on that server and is pinned
+Kubernetes cluster. The relay keeps its data in `/mnt/nvme2/voimain-relay` on that server and is pinned
 to it.
-
-The relay is archival (`configOverrides`): the indexer on the same server
-(`kubernetes/indexer/voimain-indexer/s-01-de`) reads the whole chain from it.
 
 There is no install script here. The release is installed by the `apps` playbook of the
 `infra` repository (workflow **Run playbook**, playbook **apps**), which reads the release from

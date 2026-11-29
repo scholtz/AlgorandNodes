@@ -8,21 +8,13 @@ prefix: "s-01-de-"
 # the pod a node selector, so the relay stays on this server when the cluster gets more nodes.
 nodeName: "s-01-de"
 
-# Archival: the relay keeps every block, because the indexer on this server reads the whole
-# chain from it (kubernetes/indexer/aramid-indexer/s-01-de). This must be set before the first
-# start, which is why the archival relay got a data directory and volume names of its own.
-configOverrides:
-  Archival: true
-
 pvRoot:
-  name: "aramid-relay-archival-root-pv"
-  hostPath: "/mnt/nvme1/aramid-relay-archival"
+  hostPath: "/mnt/nvme1/aramid-relay"
   # The pod waits when the directory is missing (drive not mounted) instead of filling the
   # system disk.
   hostPathType: "Directory"
 
 pvcRoot:
-  name: "aramid-relay-archival-root-pvc"
   # Only a name that ties claim and volume together: no provisioner, no StorageClass object.
   storageClassName: "hostpath-s-01-de-nvme1"
   resources:
@@ -41,36 +33,7 @@ serviceAVMProtocol:
   port:
     node: 30914
 
-# A second, cluster-internal service for the gossip port that also answers while the relay is
-# catching up: the follower node of the indexer fetches the blocks the relay already has.
-# The public service above only routes to a synchronised relay.
-serviceAVMInternal:
-  enabled: true
-
 deployment:
-  # The probes only check that the node answers: the first synchronisation takes many hours
-  # and must not be interrupted, while a node that died is restarted within minutes.
-  restartWhenNotSynced: false
-  # time for the clean stop in the command below
-  terminationGracePeriodSeconds: 120
-  # The image's own start script, without its fast catchup (and without kmd): an archival
-  # node has to fetch every block from the first one.
-  command:
-    - /bin/bash
-    - -ec
-    - |
-      cp --update=none config.json data/config.json
-      cp -f genesis/aramidmain/genesis.json data/genesis.json
-      cp -f consensus.json data/consensus.json
-      trap 'goal node stop || true; exit 0' TERM INT
-      goal node start
-      # ends, and with it the container, when algod is gone
-      n=0
-      while kill -0 "$(cat data/algod.pid)" 2>/dev/null; do
-        [ $((n % 60)) -eq 0 ] && { date; goal node status || true; }
-        n=$((n + 1)); sleep 10 & wait $!
-      done
-      echo "algod is not running any more"; exit 1
   resources:
     requests:
       memory: "1000Mi"
