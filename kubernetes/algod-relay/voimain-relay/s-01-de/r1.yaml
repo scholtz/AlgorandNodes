@@ -15,6 +15,10 @@ configOverrides:
   Archival: true
   # serve blocks to nodes that catch up from this relay (the indexer's follower node)
   EnableBlockService: true
+  # The image allows 120 incoming connections. The follower node of the indexer fetches its
+  # blocks over the same port, with many requests in parallel: room for it next to the peers
+  # from the network.
+  IncomingConnectionsLimit: 240
 
 pvRoot:
   name: "voimain-relay-archival-root-pv"

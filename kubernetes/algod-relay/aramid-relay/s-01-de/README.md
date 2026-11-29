@@ -8,7 +8,8 @@ The relay is archival (`configOverrides`): the indexer on the same server
 (`kubernetes/indexer/aramid-indexer/s-01-de`) reads the whole chain from it.
 
 `/mnt/nvme1/aramid-relay` on the server is the data of the first, non-archival installation of
-2026-11-29. Nothing uses it any more; it can be deleted at any time.
+2026-11-29. It is unused once the `apps` run that installs the archival relay has finished
+(`kubectl get pv` then shows the `-archival-` volume only); from then on it can be deleted.
 
 There is no install script here. The release is installed by the `apps` playbook of the
 `infra` repository (workflow **Run playbook**, playbook **apps**), which reads the release from
