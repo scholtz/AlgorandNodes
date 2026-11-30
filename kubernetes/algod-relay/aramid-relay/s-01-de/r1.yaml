@@ -13,6 +13,11 @@ nodeName: "s-01-de"
 # start, which is why the archival relay got a data directory and volume names of its own.
 configOverrides:
   Archival: true
+  # algod 4.7.4 checks the DNSSEC signatures of the bootstrap records with a root key that was
+  # replaced in the 2026 rollover of the DNS root key ("no KSK to verify DNSKEY RRSet of ."),
+  # finds no relay and stays at block 0. 0 = look the records up without that check. Belongs
+  # to the image pin below: remove both together.
+  DNSSecurityFlags: 0
 
 # A new directory once more (2026-11-30): the previous one was written by algod 5.1.1, and an
 # older algod is not meant to open data of a newer one.
