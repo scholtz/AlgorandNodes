@@ -13,6 +13,13 @@ nodeName: "s-01-de"
 # start, which is why the archival relay got a data directory and volume names of its own.
 configOverrides:
   Archival: true
+  # algod 4.7.4 checks the DNSSEC signatures of the bootstrap records with a root key that was
+  # replaced in the 2026 rollover of the DNS root key ("no KSK to verify DNSKEY RRSet of ."),
+  # finds no relay and stays at block 0. 0 = look the records up without that check: the
+  # peers then come from unverified DNS, which can stall the node but not feed it a false
+  # chain (blocks are verified by their certificates). Remove it once the algod version in
+  # `deployment.tag` verifies the root zone again (5.1.1 did).
+  DNSSecurityFlags: 0
 
 # A new directory once more (2026-11-30): the previous one was written by algod 5.1.1, and an
 # older algod is not meant to open data of a newer one.
@@ -64,6 +71,7 @@ deployment:
   # notes of up to 131072 bytes; algod 5.1.1 cannot decode such transactions ("msgp: length
   # overflow: ... > 4096 at Txn") and stops at the first block that holds one (1740428). Do not
   # raise it before an image is known to follow the Aramid chain past that block.
+  # See also DNSSecurityFlags in configOverrides above: check it whenever this tag changes.
   tag: "v4.7.4-stable"
   resources:
     requests:
