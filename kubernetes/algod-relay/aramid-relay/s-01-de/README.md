@@ -15,11 +15,13 @@ The relay is archival (`configOverrides`): the indexer on the same server
 version says. Aramid allows notes of up to 131072 bytes, and algod 5.1.1 cannot decode such
 transactions: it stopped at block 1740427 on this server. Raising the chart version does not
 change the algod version here; remove the pin only when an image is known to follow the Aramid
-chain past block 1740428. With the pin goes `DNSSecurityFlags: 0` in `configOverrides`: algod
-4.7.4 cannot verify the DNSSEC signatures of the bootstrap records any more (its root key is
-from before the 2026 rollover) and would find no peers. `/mnt/nvme1/aramid-relay-archival` holds the data of that 5.1.1 node
+chain past block 1740428. `/mnt/nvme1/aramid-relay-archival` holds the data of the earlier 5.1.1 node
 and is unused once the `apps` run with this pin has finished; it can be deleted when the new
 node is past block 1740428.
+
+While the pin lasts, `configOverrides` also sets `DNSSecurityFlags: 0`: algod 4.7.4 cannot
+verify the DNSSEC signatures of the bootstrap records any more (its root key is from before
+the 2026 rollover) and would find no peers. Check that setting whenever the tag changes.
 
 There is no install script here. The release is installed by the `apps` playbook of the
 `infra` repository (workflow **Run playbook**, playbook **apps**), which reads the release from
