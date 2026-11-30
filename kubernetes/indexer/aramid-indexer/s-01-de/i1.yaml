@@ -2,7 +2,7 @@
 # conduit and the indexer API. Data on the second NVMe data drive, the other one than the
 # relay of this network uses. Deployed by the `apps` playbook of the infra repository, which
 # reads this file from `main` (see README.md in this directory). Image tags: chart defaults, except
-# the indexer API image, which is pinned below.
+# the follower node and the indexer API image, which are pinned below.
 
 prefix: "s-01-de-"
 
@@ -29,9 +29,12 @@ pvConduit:
 pvcConduit:
   storageClassName: "hostpath-s-01-de-nvme2"
 
+# follow-2: the first directory was written by algod 5.1.1 (see the image pin below)
 pvFollowNode:
-  hostPath: "/mnt/nvme2/aramid-indexer/follow"
+  name: "aramid-follow-node-2-pv"
+  hostPath: "/mnt/nvme2/aramid-indexer/follow-2"
 pvcFollowNode:
+  name: "aramid-follow-node-2-pvc"
   storageClassName: "hostpath-s-01-de-nvme2"
   resources:
     requests:
@@ -46,6 +49,13 @@ pvcFollowNode:
 # namespace aramid-relay. The other lines repeat what the image and the chart do by default
 # (docker/algod-follow/aramidmain/context-aramid/run.sh): keep them in step.
 deploymentFollowerNode:
+  # Pinned to algod 4.7.4. The public Aramid nodes run 4.7.3 (2026-11-30); the 4.7.4 image is
+  # the newest of that line and was built after the consensus file got aramidmain-v1.0/3. Aramid allows
+  # notes of up to 131072 bytes; algod 5.1.1 cannot decode such transactions ("msgp: length
+  # overflow: ... > 4096 at Txn") and stops at the first block that holds one (1740428); the
+  # follower node has to match the relay. Do not
+  # raise it before an image is known to follow the Aramid chain past that block.
+  tag: "v4.7.4-stable"
   command:
     - /bin/bash
     - -ec
