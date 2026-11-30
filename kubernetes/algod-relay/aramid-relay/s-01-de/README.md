@@ -1,7 +1,7 @@
 # aramid relay on s-01-de
 
 `r1.yaml` holds the Helm values of the `aramid-relay` chart for server `s-01-de` of the biatec
-Kubernetes cluster. The relay keeps its data in `/mnt/nvme1/aramid-relay-archival` on that server and is pinned
+Kubernetes cluster. The relay keeps its data in `/mnt/nvme1/aramid-relay-archival-2` on that server and is pinned
 to it.
 
 The relay is archival (`configOverrides`): the indexer on the same server
@@ -10,6 +10,13 @@ The relay is archival (`configOverrides`): the indexer on the same server
 `/mnt/nvme1/aramid-relay` on the server is the data of the first, non-archival installation of
 2026-11-29. It is unused once the `apps` run that installs the archival relay has finished
 (`kubectl get pv` then shows the `-archival-` volume only); from then on it can be deleted.
+
+**The algod version is pinned** in `r1.yaml` (`deployment.tag`, 4.7.4), whatever the chart
+version says. Aramid allows notes of up to 131072 bytes, and algod 5.1.1 cannot decode such
+transactions: it stopped at block 1740427 on this server. Raising the chart version does not
+change the algod version here; remove the pin only when an image is known to follow the Aramid
+chain past block 1740428. `/mnt/nvme1/aramid-relay-archival` holds the data of that 5.1.1 node
+and is unused once the `apps` run with this pin has finished.
 
 There is no install script here. The release is installed by the `apps` playbook of the
 `infra` repository (workflow **Run playbook**, playbook **apps**), which reads the release from
