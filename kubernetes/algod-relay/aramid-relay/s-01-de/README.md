@@ -16,7 +16,8 @@ version says. Aramid allows notes of up to 131072 bytes, and algod 5.1.1 cannot 
 transactions: it stopped at block 1740427 on this server. Raising the chart version does not
 change the algod version here; remove the pin only when an image is known to follow the Aramid
 chain past block 1740428. `/mnt/nvme1/aramid-relay-archival` holds the data of that 5.1.1 node
-and is unused once the `apps` run with this pin has finished.
+and is unused once the `apps` run with this pin has finished; it can be deleted when the new
+node is past block 1740428.
 
 There is no install script here. The release is installed by the `apps` playbook of the
 `infra` repository (workflow **Run playbook**, playbook **apps**), which reads the release from

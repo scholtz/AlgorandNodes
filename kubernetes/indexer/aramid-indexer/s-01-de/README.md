@@ -27,7 +27,8 @@ the pin, so look at it whenever the chart version is raised.
 
 The follower node runs algod 4.7.4, pinned in `i1.yaml` for the same reason as the relay (see
 its README): it has to match the relay. Its data is in `follow-2`; `follow` was written by
-algod 5.1.1 and is unused once the `apps` run with this pin has finished.
+algod 5.1.1 and is unused once the `apps` run with this pin has finished; it can be deleted
+when the indexer is past block 1740428.
 
 Not public: there is no Ingress, and the database password and API tokens are the chart
 defaults. Before the API is published they have to be replaced, and they must not be written
