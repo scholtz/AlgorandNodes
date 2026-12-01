@@ -2,8 +2,8 @@
 # conduit and the indexer API. Data on the second NVMe data drive, the other one than the
 # relay of this network uses. Deployed by the `apps` playbook of the infra repository, which
 # reads this file from `main` (see README.md in this directory). Image tags: chart defaults, except
-# the follower node and the indexer API image, which are pinned below. Conduit and the
-# indexer API get their consensus file from the node image (see deploymentConduit).
+# the follower node and the indexer API image, which are pinned below. Conduit gets its
+# consensus file from the node image (see deploymentConduit).
 
 prefix: "s-01-de-"
 
@@ -69,12 +69,14 @@ deploymentFollowerNode:
       goal node start -p s-01-de-aramid-avm-internal-service.aramid-relay.svc.cluster.local:14160
       while :; do date; goal node status || true; sleep 600 & wait $!; done
 
-# The conduit and indexer images carry the Aramid consensus file of 2024, which ends at protocol
-# aramidmain-v1.0/2, and their start scripts copy it into the data directory at every start.
+# The conduit image carries the Aramid consensus file of 2024, which ends at protocol
+# aramidmain-v1.0/2, and its start script copies it into the data directory at every start.
 # Conduit then stops at the first block of aramidmain-v1.0/3 (18901722) with "unknown
-# protocol". Until those images are built again, the current file comes from the node image
-# (the same tag as the relay and the follower node), and the start commands below are the
-# image scripts without the line that would copy the old file over it.
+# protocol". (The indexer API image has the current file; checked in the running pod.) Until a
+# conduit image with the current file runs here, the file comes from the node image, and the
+# start command is the image script without the line that would copy the old file over it.
+# The tag of the node image below is a third copy of the pin of the relay (r1.yaml) and of the
+# follower node (deploymentFollowerNode.tag): move the three together.
 deploymentConduit:
   extraInitContainers:
     - name: consensus
@@ -116,38 +118,6 @@ deploymentIndexer:
   tag: "v3.9.0-stable"
   # where the image keeps the file (its working directory is /data, not /app)
   genesis: "/data/genesis/aramidmain/genesis.json"
-  # the current consensus file, see deploymentConduit above
-  extraInitContainers:
-    - name: consensus
-      image: scholtz2/aramid-algo-node:v4.7.4-stable
-      imagePullPolicy: IfNotPresent
-      command:
-        - /bin/bash
-        - -ec
-        - cp -f /app/consensus.json /target/consensus.json
-      resources:
-        requests:
-          memory: 16Mi
-          cpu: 10m
-        limits:
-          memory: 128Mi
-          cpu: 500m
-      securityContext:
-        runAsUser: 1000
-        runAsGroup: 1000
-        allowPrivilegeEscalation: false
-        capabilities:
-          drop:
-            - ALL
-      volumeMounts:
-        - name: indexer-data
-          mountPath: /target
-  command:
-    - /bin/bash
-    - -ec
-    - |
-      cp -f genesis/aramidmain/genesis.json data/genesis.json
-      exec algorand-indexer daemon
 
 deploymentDB:
   resources:
