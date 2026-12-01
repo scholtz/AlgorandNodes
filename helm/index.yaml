@@ -3,10 +3,10 @@ entries:
   algorand-indexer:
   - apiVersion: v2
     appVersion: 3.11.1
-    created: "2026-11-29T20:57:38.171132603Z"
+    created: "2026-12-01T19:02:49.161671081Z"
     description: Algorand indexer (follower node, conduit, postgres and indexer API)
       for the Algorand mainnet blockchain.
-    digest: 777e97aabdfb3a0dfecf99971d1a894b079e908ec674cbe62c29868f0dcd84e8
+    digest: 4486b897c5080a22d7b7ea889d3405e4cbac7c0e4e1082772d575a16fe297c31
     name: algorand-indexer
     type: application
     urls:
@@ -136,9 +136,9 @@ entries:
         url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
     apiVersion: v2
     appVersion: 3.11.1
-    created: "2026-11-29T20:57:38.172098779Z"
+    created: "2026-12-01T19:02:49.162875095Z"
     description: Aramid indexer node for aramidmain-1.0 blockchain.
-    digest: 1da11247d356b86cce2986f766f13754996afe5df89c0aff285664f2567e1770
+    digest: 77fcd0a7d9d385dae9ecc25167f5575049442513f47bb124e24f51b576004be1
     home: https://aramid.finance
     maintainers:
     - email: helm-aramid@biatec.io
@@ -435,10 +435,10 @@ entries:
   voimain-indexer:
   - apiVersion: v2
     appVersion: 3.11.1
-    created: "2026-11-29T20:57:38.173010061Z"
+    created: "2026-12-01T19:02:49.165002531Z"
     description: Voi indexer (follower node, conduit, postgres and indexer API) for
       the Voi mainnet blockchain.
-    digest: 6f49ffc6af376bd75aadc65b99afb4eaf8a001188c345e388cce6fb439808be4
+    digest: 44ecc50c9febcb79f9e42cfde289692299cba474ae4670d4e8143f87595b06e6
     name: voimain-indexer
     type: application
     urls:
@@ -546,4 +546,4 @@ entries:
     urls:
     - https://scholtz.github.io/AlgorandNodes/helm/voimain-relay-5.1.1.tgz
     version: 5.1.1
-generated: "2026-11-29T20:57:38.170063876Z"
+generated: "2026-12-01T19:02:49.160325035Z"
