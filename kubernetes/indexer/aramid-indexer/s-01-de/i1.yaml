@@ -2,7 +2,8 @@
 # conduit and the indexer API. Data on the second NVMe data drive, the other one than the
 # relay of this network uses. Deployed by the `apps` playbook of the infra repository, which
 # reads this file from `main` (see README.md in this directory). Image tags: chart defaults, except
-# the follower node and the indexer API image, which are pinned below.
+# the follower node and the indexer API image, which are pinned below. Conduit gets its
+# consensus file from the node image (see deploymentConduit).
 
 prefix: "s-01-de-"
 
@@ -67,6 +68,49 @@ deploymentFollowerNode:
       trap 'goal node stop || true; exit 0' TERM INT
       goal node start -p s-01-de-aramid-avm-internal-service.aramid-relay.svc.cluster.local:14160
       while :; do date; goal node status || true; sleep 600 & wait $!; done
+
+# The conduit image carries the Aramid consensus file of 2024, which ends at protocol
+# aramidmain-v1.0/2, and its start script copies it into the data directory at every start.
+# Conduit then stops at the first block of aramidmain-v1.0/3 (18901722) with "unknown
+# protocol". (The indexer API image has the current file; checked in the running pod.) Until a
+# conduit image with the current file runs here, the file comes from the node image, and the
+# start command is the image script without the line that would copy the old file over it.
+# The tag of the node image below is a third copy of the pin of the relay (r1.yaml) and of the
+# follower node (deploymentFollowerNode.tag): move the three together. When those two pins are
+# lifted (back to the chart default), give this one the tag the chart then uses, or remove the
+# whole deploymentConduit block if conduit has the current file by then.
+deploymentConduit:
+  extraInitContainers:
+    - name: consensus
+      image: scholtz2/aramid-algo-node:v4.7.4-stable
+      imagePullPolicy: IfNotPresent
+      command:
+        - /bin/bash
+        - -ec
+        - cp -f /app/consensus.json /target/consensus.json
+      resources:
+        requests:
+          memory: 16Mi
+          cpu: 10m
+        limits:
+          memory: 128Mi
+          cpu: 500m
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+      volumeMounts:
+        - name: conduit-data
+          mountPath: /target
+  command:
+    - /bin/bash
+    - -ec
+    - |
+      cp -f genesis/aramidmain/genesis.json data/genesis.json
+      exec conduit
 
 deploymentIndexer:
   # Pinned, and not moved by any release script: scholtz2/aramid-indexer is a patched build made

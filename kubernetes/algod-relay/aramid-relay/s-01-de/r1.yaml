@@ -72,6 +72,7 @@ deployment:
   # overflow: ... > 4096 at Txn") and stops at the first block that holds one (1740428). Do not
   # raise it before an image is known to follow the Aramid chain past that block.
   # See also DNSSecurityFlags in configOverrides above: check it whenever this tag changes.
+  # The follower node and the conduit init container of the indexer (i1.yaml) use the same tag.
   tag: "v4.7.4-stable"
   resources:
     requests:

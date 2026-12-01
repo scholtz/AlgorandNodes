@@ -21,7 +21,9 @@ node is past block 1740428.
 
 While the pin lasts, `configOverrides` also sets `DNSSecurityFlags: 0`: algod 4.7.4 cannot
 verify the DNSSEC signatures of the bootstrap records any more (its root key is from before
-the 2026 rollover) and would find no peers. Check that setting whenever the tag changes.
+the 2026 rollover) and would find no peers. Check that setting whenever the tag changes. The indexer values (`i1.yaml`) name the same
+image tag twice more, for the follower node and for the init container that gives conduit its
+consensus file: lifting the pin here means changing those too.
 
 There is no install script here. The release is installed by the `apps` playbook of the
 `infra` repository (workflow **Run playbook**, playbook **apps**), which reads the release from
