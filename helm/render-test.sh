@@ -77,6 +77,27 @@ for chart in aramid-indexer voimain-indexer algorand-indexer; do
     render "$chart" --set nodeName=n1 --set hostPathType=Directory --set pvDB.hostPath=/mnt/x/db \
         --set pvConduit.hostPath=/mnt/x/conduit --set pvFollowNode.hostPath=/mnt/x/follow
     render "$chart" --set hostPathType=null --set deploymentIndexer.command=null
+    render "$chart" --set deploymentConduit.command=null --set deploymentConduit.extraInitContainers=null \
+        --set deploymentIndexer.extraInitContainers=null
+    for part in deploymentConduit deploymentIndexer; do
+        out=$(helm template test "$chart" --set debug=true --set "$part.extraInitContainers[0].name=extra-one" \
+            --set "$part.extraInitContainers[0].image=busybox:1.37")
+        if ! grep -q -- 'name: extra-one' <<< "$out"; then
+            echo "::error::$chart: $part.extraInitContainers is not rendered (debug mode)"
+            exit 1
+        fi
+        out=$(helm template test "$chart" --set "$part.extraInitContainers[0].name=extra-one" \
+            --set "$part.extraInitContainers[0].image=busybox:1.37")
+        if ! grep -q -- 'name: extra-one' <<< "$out" || ! grep -q -- '- name: wait-for-' <<< "$out"; then
+            echo "::error::$chart: $part.extraInitContainers must come in addition to the waiting init container"
+            exit 1
+        fi
+    done
+    out=$(helm template test "$chart" --set-string 'deploymentConduit.command={/bin/bash,-ec,exec conduit}')
+    if ! grep -q -- '- "exec conduit"' <<< "$out"; then
+        echo "::error::$chart: deploymentConduit.command is not rendered"
+        exit 1
+    fi
     # every item of the command is a string, also one that looks like a number
     out=$(helm template test "$chart" --set-string 'deploymentIndexer.command={sleep,3600}')
     if ! grep -q -- '- "3600"' <<< "$out"; then

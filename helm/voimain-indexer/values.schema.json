@@ -554,6 +554,20 @@
                     "description": "Image pull policy",
                     "default": "IfNotPresent"
                 },
+                "command": {
+                    "type": "array",
+                    "description": "Optional command overriding the image entrypoint of conduit",
+                    "default": [],
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "extraInitContainers": {
+                    "type": "array",
+                    "description": "Additional init containers of the conduit pod, as Kubernetes container definitions. They can mount the volume \"conduit-data\", for example to put a file into the data directory before conduit starts",
+                    "default": [],
+                    "items": {}
+                },
                 "mountPath": {
                     "type": "string",
                     "description": "Mount path",
@@ -665,6 +679,12 @@
                     "items": {
                         "type": "string"
                     }
+                },
+                "extraInitContainers": {
+                    "type": "array",
+                    "description": "Additional init containers of the indexer pods, as Kubernetes container definitions. They can mount the volume \"indexer-data\" (an emptyDir at /data/data)",
+                    "default": [],
+                    "items": {}
                 },
                 "genesis": {
                     "type": "string",

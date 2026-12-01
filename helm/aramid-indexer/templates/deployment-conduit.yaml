@@ -24,9 +24,14 @@ spec:
           type: RuntimeDefault
       terminationGracePeriodSeconds: 10
       {{- include "indexer.scheduling" . | nindent 6 }}
-      {{- if not .Values.debug }}
+      {{- if or (not .Values.debug) .Values.deploymentConduit.extraInitContainers }}
       initContainers:
+        {{- if not .Values.debug }}
         {{- include "indexer.waitFor" (dict "root" . "title" "Follower Node" "host" (printf "%s%s" .Values.prefix .Values.serviceFollowerNode.name) "port" .Values.serviceFollowerNode.port.service) | nindent 8 }}
+        {{- end }}
+        {{- with .Values.deploymentConduit.extraInitContainers }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
       {{- end }}
       containers:
         - name: {{ .Values.prefix }}conduit
@@ -34,6 +39,11 @@ spec:
           imagePullPolicy: {{ .Values.deploymentConduit.imagePullPolicy }}
           {{- if .Values.debug }}
           command: ['/bin/bash', '-ec', 'while :; do date; sleep 60 ; done']
+          {{- else if .Values.deploymentConduit.command }}
+          command:
+            {{- range .Values.deploymentConduit.command }}
+            - {{ . | quote }}
+            {{- end }}
           {{- end }}
           resources:
             requests:
