@@ -76,7 +76,9 @@ deploymentFollowerNode:
 # conduit image with the current file runs here, the file comes from the node image, and the
 # start command is the image script without the line that would copy the old file over it.
 # The tag of the node image below is a third copy of the pin of the relay (r1.yaml) and of the
-# follower node (deploymentFollowerNode.tag): move the three together.
+# follower node (deploymentFollowerNode.tag): move the three together. When those two pins are
+# lifted (back to the chart default), give this one the tag the chart then uses, or remove the
+# whole deploymentConduit block if conduit has the current file by then.
 deploymentConduit:
   extraInitContainers:
     - name: consensus

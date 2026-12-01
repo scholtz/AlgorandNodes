@@ -35,8 +35,9 @@ Conduit takes the Aramid consensus file from the node image, through an init con
 and conduit stopped at round 18901722 with it. That part of `i1.yaml` can go only when a
 conduit image with the current file is really the one running here: a rebuild under the same
 tag does not reach this server by itself (the image is cached, pull policy `IfNotPresent`), so
-it needs a new tag set in `i1.yaml`. Check with
-`kubectl exec deploy/s-01-de-indexer-aramidmain-conduit-deployment -- grep -c aramidmain-v1.0/3 /data/consensus.json`.
+it needs a new tag, or `deploymentConduit.imagePullPolicy: Always`, set in `i1.yaml`. Check with
+`kubectl -n aramid-indexer exec deploy/s-01-de-indexer-aramidmain-conduit-deployment -- grep -c aramidmain-v1.0/3 /data/consensus.json`
+(0 = the image still has the old file).
 
 Not public: there is no Ingress, and the database password and API tokens are the chart
 defaults. Before the API is published they have to be replaced, and they must not be written
