@@ -88,7 +88,8 @@ for chart in aramid-indexer voimain-indexer algorand-indexer; do
         fi
         out=$(helm template test "$chart" --set "$part.extraInitContainers[0].name=extra-one" \
             --set "$part.extraInitContainers[0].image=busybox:1.37")
-        if ! grep -q -- 'name: extra-one' <<< "$out" || ! grep -q -- '- name: wait-for-' <<< "$out"; then
+        # follower node, conduit and indexer each keep their own waiting init container
+        if ! grep -q -- 'name: extra-one' <<< "$out" || [ "$(grep -c -- '- name: wait-for-' <<< "$out")" != 3 ]; then
             echo "::error::$chart: $part.extraInitContainers must come in addition to the waiting init container"
             exit 1
         fi

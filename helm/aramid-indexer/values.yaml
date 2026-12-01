@@ -228,7 +228,7 @@ deploymentConduit:
   imagePullPolicy: IfNotPresent
   ## @param deploymentConduit.command Optional command overriding the image entrypoint of conduit
   command: []
-  ## @param deploymentConduit.extraInitContainers Additional init containers of the conduit pod, as Kubernetes container definitions. They can mount the volume "conduit-data", for example to put a file into the data directory before conduit starts
+  ## @param deploymentConduit.extraInitContainers Additional init containers of the conduit pod, as Kubernetes container definitions. They can mount the volume "conduit-data", for example to put a file into the data directory before conduit starts. The image entrypoint copies its own genesis.json and consensus.json over the ones in the data directory at every start: to keep a file put there, set deploymentConduit.command too
   extraInitContainers: []
   ## @param deploymentConduit.mountPath Mount path
   mountPath: /data/data
@@ -268,7 +268,7 @@ deploymentIndexer:
   imagePullPolicy: IfNotPresent
   ## @param deploymentIndexer.command Optional command overriding the image entrypoint. Empty: the image starts its own script (/data/run.sh, through bash)
   command: []
-  ## @param deploymentIndexer.extraInitContainers Additional init containers of the indexer pods, as Kubernetes container definitions. They can mount the volume "indexer-data" (an emptyDir at /data/data)
+  ## @param deploymentIndexer.extraInitContainers Additional init containers of the indexer pods, as Kubernetes container definitions. They can mount the volume "indexer-data" (an emptyDir at /data/data). The image entrypoint copies its own genesis.json and consensus.json over the ones in the data directory at every start: to keep a file put there, set deploymentIndexer.command too
   extraInitContainers: []
   ## @param deploymentIndexer.genesis Path to the genesis file of the chain inside the indexer image
   genesis: "/app/genesis/aramidmain/genesis.json"
