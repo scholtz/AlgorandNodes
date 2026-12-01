@@ -45,6 +45,16 @@ pvcFollowNode:
 # namespace voimain-relay. The other lines repeat what the image and the chart do by default
 # (deploymentFollowerNode.command in helm/voimain-indexer/values.yaml): keep them in step.
 deploymentFollowerNode:
+  # The chart's limit of 6000Mi is too small for Voi mainnet: the node was killed for memory
+  # again and again from round 6242831 on (2026-12-01), and the indexer stood still. 24000Mi
+  # is an estimate that keeps the limits of all pods on this server below its 125 GB; set it
+  # from the real peak (`kubectl top pod`) once the node is past those rounds. CPU: chart
+  # defaults.
+  resources:
+    requests:
+      memory: "8000Mi"
+    limits:
+      memory: "24000Mi"
   command:
     - /bin/bash
     - -ec
