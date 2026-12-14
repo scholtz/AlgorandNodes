@@ -14,6 +14,16 @@ entries:
     version: 3.11.1
   algorand-participation:
   - apiVersion: v2
+    appVersion: 5.1.2
+    created: "2026-12-14T17:10:12.280923613Z"
+    description: Algorand participation node for mainnet-1.0 blockchain.
+    digest: 0b32c9baf412db504bf839365425a447ba037a1314500a0b72659663492893b1
+    name: algorand-participation
+    type: application
+    urls:
+    - https://scholtz.github.io/AlgorandNodes/helm/algorand-participation-5.1.2.tgz
+    version: 5.1.2
+  - apiVersion: v2
     appVersion: 5.1.1
     created: "2026-11-29T11:47:22.373456563Z"
     description: Algorand participation node for mainnet-1.0 blockchain.
@@ -84,6 +94,16 @@ entries:
     - https://scholtz.github.io/AlgorandNodes/helm/algorand-participation-4.0.1.tgz
     version: 4.0.1
   algorand-relay:
+  - apiVersion: v2
+    appVersion: 5.1.2
+    created: "2026-12-14T17:10:12.281383395Z"
+    description: Algorand relay node for mainnet-1.0 blockchain.
+    digest: 569a91334a589b70fbff41758e99ff8d632589e5bce633243a1b41299d49424a
+    name: algorand-relay
+    type: application
+    urls:
+    - https://scholtz.github.io/AlgorandNodes/helm/algorand-relay-5.1.2.tgz
+    version: 5.1.2
   - apiVersion: v2
     appVersion: 5.1.1
     created: "2026-11-29T11:47:22.373846954Z"
@@ -191,6 +211,31 @@ entries:
         fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
         url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
     apiVersion: v2
+    appVersion: 5.1.2
+    created: "2026-12-14T17:10:12.281866542Z"
+    description: Aramid participation node for aramidmain-1.0 blockchain.
+    digest: a7e02d136bdc00f16570686eb9c2ee7c90b9cf26d92ea49746b87b472f8bd56c
+    home: https://aramid.finance
+    maintainers:
+    - email: helm-aramid@biatec.io
+      name: Biatec
+    name: aramid-participation
+    sources:
+    - https://github.com/scholtz/AlgorandNodes
+    type: application
+    urls:
+    - https://scholtz.github.io/AlgorandNodes/helm/aramid-participation-5.1.2.tgz
+    version: 5.1.2
+  - annotations:
+      artifacthub.io/links: |
+        - name: Aramid
+          url: https://aramid.finance
+        - name: Source
+          url: https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-participation
+      artifacthub.io/signKey: |
+        fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
+        url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
+    apiVersion: v2
     appVersion: 5.1.1
     created: "2026-11-29T11:44:08.057814409Z"
     description: Aramid participation node for aramidmain-1.0 blockchain.
@@ -287,6 +332,31 @@ entries:
     - https://scholtz.github.io/AlgorandNodes/helm/aramid-participation-3.26.0.tgz
     version: 3.26.0
   aramid-relay:
+  - annotations:
+      artifacthub.io/links: |
+        - name: Aramid
+          url: https://aramid.finance
+        - name: Source
+          url: https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-relay
+      artifacthub.io/signKey: |
+        fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
+        url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
+    apiVersion: v2
+    appVersion: 5.1.2
+    created: "2026-12-14T17:10:12.282418954Z"
+    description: Aramid relay node for aramidmain-1.0 blockchain.
+    digest: 7b95fe8591f3cf44717e0485dd3a3afb77e8d0c0c725077818d389fc37670b1b
+    home: https://aramid.finance
+    maintainers:
+    - email: helm-aramid@biatec.io
+      name: Biatec
+    name: aramid-relay
+    sources:
+    - https://github.com/scholtz/AlgorandNodes
+    type: application
+    urls:
+    - https://scholtz.github.io/AlgorandNodes/helm/aramid-relay-5.1.2.tgz
+    version: 5.1.2
   - annotations:
       artifacthub.io/links: |
         - name: Aramid
@@ -446,6 +516,16 @@ entries:
     version: 3.11.1
   voimain-participation:
   - apiVersion: v2
+    appVersion: 5.1.2
+    created: "2026-12-14T17:10:12.282812196Z"
+    description: VOI participation node for voimain-1.0 blockchain.
+    digest: 02be1062fafc69f19dfe55e250604c44ba02fc5e5cd83afce8d73fc06053c86e
+    name: voimain-participation
+    type: application
+    urls:
+    - https://scholtz.github.io/AlgorandNodes/helm/voimain-participation-5.1.2.tgz
+    version: 5.1.2
+  - apiVersion: v2
     appVersion: 5.1.1
     created: "2026-11-29T11:47:22.374930326Z"
     description: VOI participation node for voimain-1.0 blockchain.
@@ -537,6 +617,16 @@ entries:
     version: 3.26.0
   voimain-relay:
   - apiVersion: v2
+    appVersion: 5.1.2
+    created: "2026-12-14T17:10:12.284035827Z"
+    description: VOI relay node for voimain-1.0 blockchain.
+    digest: 856a641dbd608e277e4b78bb19e74266452c01a0faed490eb6ffe61d2badbfbe
+    name: voimain-relay
+    type: application
+    urls:
+    - https://scholtz.github.io/AlgorandNodes/helm/voimain-relay-5.1.2.tgz
+    version: 5.1.2
+  - apiVersion: v2
     appVersion: 5.1.1
     created: "2026-11-29T20:22:42.526914328Z"
     description: VOI relay node for voimain-1.0 blockchain.
@@ -546,4 +636,4 @@ entries:
     urls:
     - https://scholtz.github.io/AlgorandNodes/helm/voimain-relay-5.1.1.tgz
     version: 5.1.1
-generated: "2026-12-01T19:02:49.160325035Z"
+generated: "2026-12-14T17:10:12.280327405Z"

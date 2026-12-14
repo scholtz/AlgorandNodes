@@ -1,0 +1,46 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+annotations:
+  artifacthub.io/links: |
+    - name: Aramid
+      url: https://aramid.finance
+    - name: Source
+      url: https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-relay
+  artifacthub.io/signKey: |
+    fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
+    url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
+apiVersion: v2
+appVersion: 5.1.2
+description: Aramid relay node for aramidmain-1.0 blockchain.
+home: https://aramid.finance
+maintainers:
+- - email: helm-aramid@biatec.io
+  name: Biatec
+name: aramid-relay
+sources:
+- - https://github.com/scholtz/AlgorandNodes
+type: application
+version: 5.1.2
+
+...
+files:
+  aramid-relay-5.1.2.tgz: sha256:7b95fe8591f3cf44717e0485dd3a3afb77e8d0c0c725077818d389fc37670b1b
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrICLzCRBZco5qVwP1IEUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3Jntn/XfubfTnEk6xDkx66FYeZdttdLOobbV8fShu9gNZ4W
+IQTm0VqXb1sACoSXws5Zco5qVwP1IAAAa+kP/0S+3iC+B/7nQddKDsL0T9WKN0eH
++IhP3+nbDW3QvHAj2b9It7BUsSjOu5kPV9iYVs8YQ2KpETxN9PxiaCQpFuWENa8e
+S3UdKMBSv+t7Nl0Y7wORCfmTPO3iP7TX39RTvNsH02Nsh6+vMrr9DBCd8P7D12pP
+o50E47bNsteoOsHxk20ncD+LZfvxvfelH9m98r106v7ZPDmM3HjxMbWfii6GYhc9
+vQjQDvIf+9q4hj4bCMRY662AwV6lxvCfGYBFYIRjQF8EvkraMslStVM4mslg0Lc2
+735kF91gw/rNjuNgl9QmeMOh71LQLHhDFu/l7LHVWc4fKkGsl34yOCEasXUXuCkT
+juY0WLqjKPxG83cquV/Q3jIlIMPFNkgtxcxMyHKY3n/D2HI3cMuY2CA3ZkAuiMtd
+ha3jeWB/YY92MC8764u0KzcIIkbqfobk79qiuLpiKe/ATGS0fCEA9VEhLnW+Jm74
+ghJVay3Dah6LzYPk28gVP7Tu5jK4gxpzgi9Fs9jXBzMEh4b/x5bGYeQqdDIvYlS8
+wyl3JQ6yTgdCGGEEv1nLuqw76bQ3GV+QKdX9zzf8kyQPBjdQmW7WKBqi/Kpi+GCH
+EU4LTr0AEz4g5w8coxdshm2jdrPzf8Z6yc5cRDrKLj9X+oDYS4E6foLSadVdiD9z
+set7pPcebWZaDjrW
+-----END PGP SIGNATURE-----
