@@ -270,7 +270,7 @@
                 "tag": {
                     "type": "string",
                     "description": "Image tag",
-                    "default": "5.1.1-stable"
+                    "default": "5.1.2-stable"
                 },
                 "imagePullPolicy": {
                     "type": "string",

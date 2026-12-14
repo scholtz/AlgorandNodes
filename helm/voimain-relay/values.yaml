@@ -125,7 +125,7 @@ deployment:
   ## @param deployment.image Image name
   image: scholtz2/algorand-relay-voimain
   ## @param deployment.tag Image tag
-  tag: 5.1.1-stable
+  tag: 5.1.2-stable
   ## @param deployment.imagePullPolicy Image pull policy
   imagePullPolicy: IfNotPresent
   ## @param deployment.terminationGracePeriodSeconds Time given to the node to stop cleanly

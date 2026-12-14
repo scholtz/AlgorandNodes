@@ -29,7 +29,7 @@ spec:
       terminationGracePeriodSeconds: 3
       containers:
         - name: algo-relay-mainnet
-          image: scholtz2/algorand-relay-mainnet:5.1.1-stable
+          image: scholtz2/algorand-relay-mainnet:5.1.2-stable
           imagePullPolicy: Always
           resources:
             requests:
@@ -216,4 +216,4 @@ spec:
       protocol: TCP
       appProtocol: http
       port: 9100
-      nodePort: 59101
+      nodePort: 5.1.2
