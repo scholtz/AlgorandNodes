@@ -260,8 +260,8 @@
                 },
                 "maxmemory": {
                     "type": "string",
-                    "description": "Memory Redis may use for data (`maxmemory`, policy `noeviction`: when full, Redis refuses writes and the soldier signs nothing, nothing is evicted). Keep it below the memory limit",
-                    "default": "800mb"
+                    "description": "Memory Redis may use for data (`maxmemory`, policy `noeviction`: when full, Redis refuses writes and the soldier signs nothing, nothing is evicted). Keep it at about half of the memory limit: an AOF rewrite forks Redis, and the copy needs memory too",
+                    "default": "500mb"
                 },
                 "resources": {
                     "type": "object",

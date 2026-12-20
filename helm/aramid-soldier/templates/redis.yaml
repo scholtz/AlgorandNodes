@@ -42,7 +42,7 @@ spec:
           imagePullPolicy: {{ .Values.redis.image.pullPolicy }}
           # the configuration is passed on stdin, so the password is neither in a file of the volume
           # nor on the command line; AOF with an fsync of every write (the record of what the soldier signed must survive a
-          # crash), next to the RDB snapshots; when full, writes are refused, never evicted. A trailing newline of the
+          # crash), no RDB snapshots; when full, writes are refused, never evicted. A trailing newline of the
           # Secret (a file written by `openssl rand -hex 32 > file`) is dropped; a password with other whitespace is refused.
           command:
             - /bin/sh
@@ -56,8 +56,9 @@ spec:
               requirepass ${REDIS_PASSWORD}
               appendonly yes
               appendfsync always
-              maxmemory {{ .Values.redis.maxmemory | default "800mb" }}
+              maxmemory {{ .Values.redis.maxmemory | default "500mb" }}
               maxmemory-policy noeviction
+              save ""
               dir /data
               EOF
           env:
@@ -76,7 +77,8 @@ spec:
             periodSeconds: 10
           livenessProbe:
             exec:
-              command: ["/bin/sh", "-c", "REDISCLI_AUTH=\"$(printf '%s' \"$REDIS_PASSWORD\")\" redis-cli ping | grep -q PONG"]
+              # alive while it loads its AOF after a restart (LOADING), so a large AOF is not restarted mid-load
+              command: ["/bin/sh", "-c", "REDISCLI_AUTH=\"$(printf '%s' \"$REDIS_PASSWORD\")\" redis-cli ping | grep -qE 'PONG|LOADING'"]
             initialDelaySeconds: 30
             periodSeconds: 30
             failureThreshold: 5

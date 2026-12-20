@@ -103,22 +103,24 @@ publish() {
             tar -xzf "$work/helm/$pkg" -C "$tmp/old"
             # Chart.yaml is rewritten by helm when packaging, so it is not compared;
             # line endings are ignored because older packages were built on Windows
+            # the soldier chart defines the pod that holds a soldier's keys, and operators pin its version: a published
+            # version never changes (AGENTS.md, "Chart version rule"); its sources and its chart metadata are always
+            # compared, also when a republish is requested, and a change needs a new version
+            if [[ " $immutableCharts " == *" $name "* ]]; then
+                if ! diff -r -q --strip-trailing-cr -x Chart.yaml "$tmp/old/$name" "$tmp/new/$name" \
+                    || ! diff -q <(helm show chart "$work/helm/$pkg") <(helm show chart "$tmp/new/$pkg") > /dev/null; then
+                    echo "::error::$name: the sources differ from the published $pkg; published versions of $name are immutable, raise its version" >&2
+                    failed=1
+                elif [[ " $republish " == *" $name "* || "$republish" == "all" ]]; then
+                    echo "$pkg is not recreated: published versions of $name are immutable"
+                fi
+                continue
+            fi
             if [[ " $republish " == *" $name "* || "$republish" == "all" ]]; then
                 reason="requested"
             elif ! diff -r -q --strip-trailing-cr -x Chart.yaml "$tmp/old/$name" "$tmp/new/$name"; then
                 reason="chart sources changed"
             else
-                continue
-            fi
-            # the soldier chart defines the pod that holds a soldier's keys, and operators pin its version: a published
-            # version never changes (AGENTS.md, "Chart version rule"); a change needs a new version
-            if [[ " $immutableCharts " == *" $name "* ]]; then
-                if [[ "$reason" == "requested" ]]; then
-                    echo "$pkg is not recreated: published versions of $name are immutable"
-                    continue
-                fi
-                echo "::error::$name: the sources differ from the published $pkg; published versions of $name are immutable, raise its version" >&2
-                failed=1
                 continue
             fi
             helm package "$chartDir" -d "$tmp/add" "${signArgs[@]}" > /dev/null

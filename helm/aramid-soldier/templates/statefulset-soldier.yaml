@@ -70,7 +70,8 @@ spec:
             - -c
             - |
               for i in $(seq 1 60); do
-                if (exec 3<>/dev/tcp/{{ include "aramid-soldier.fullname" . }}-redis/6379) 2>/dev/null; then exit 0; fi
+                # each attempt bounded: dropped packets would otherwise wait for the kernel's TCP timeout
+                if timeout 3 bash -c 'exec 3<>/dev/tcp/{{ include "aramid-soldier.fullname" . }}-redis/6379' 2>/dev/null; then exit 0; fi
                 sleep 5
               done
               echo "Redis {{ include "aramid-soldier.fullname" . }}-redis:6379 is not reachable; the soldier starts anyway and retries" >&2
