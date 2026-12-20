@@ -1,0 +1,50 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+annotations:
+  artifacthub.io/links: |
+    - name: Aramid
+      url: https://aramid.finance
+    - name: Source
+      url: https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-soldier
+    - name: Soldier app
+      url: https://github.com/AramidFinance/aramid-bridge/tree/main/projects/soldier-app
+  artifacthub.io/signKey: |
+    fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
+    url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
+apiVersion: v2
+appVersion: 1.0.0
+description: Aramid bridge soldier (validator and relayer of the Aramid bridge), with
+  its own Redis.
+home: https://aramid.finance
+maintainers:
+- - email: helm-aramid@biatec.io
+  name: Biatec
+name: aramid-soldier
+sources:
+- - https://github.com/scholtz/AlgorandNodes
+- - https://github.com/AramidFinance/aramid-bridge
+type: application
+version: 1.0.0
+
+...
+files:
+  aramid-soldier-1.0.0.tgz: sha256:320e041afa9a78fe1c4a9da6019c516d6edb289cb00fe3c7d28227783c54e023
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrJ8L2CRBZco5qVwP1IEUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3JnZFdkvC6PZsSorsaxoX+VtZCNBo+YiF8nfWJ+8HGKSJUW
+IQTm0VqXb1sACoSXws5Zco5qVwP1IAAAjfQP/ihYld6kXzbZLhPPnJDaOnsMEM6Y
+WwMkwyA9TpOCJZks9+LSNmB6qTQbhbkoyRysaSyu2XiGMTyploW4wL5bAL46eKDi
+r25MBdSAC/tWnWeB5DVEPBtAWJLu6NtG0Acl97dVwQnVqSJls0SNGn0w9GW6X9UF
+G3/WMfjlrd9CXlTSQzQdk6F0FFXKsdMX6B0irf010ZpKBoIMRnB/2KwOcjah7DdW
+GBQJEEeQtRZMurdSomyfLNNaFdrtFy5d13Tz6MGznVBdepyQLBzYJd5jVypO6nfz
+oedWqk5+OMETzinvDdW9zl9qzh93yoM/W4t9XjYYXb8MbchZ0Kp/d5orPT+xK2gS
+YzH3F0VnO3wt/fjnxqYsnAsb3pfgm49AvwUNa18Wc1qhYi98Vxo4cxYbCW6x16ow
+iEt+Tr2n9LgZkqUF0azZiVfhP+jMdh+eSI3i39PqxTMoJodLLI7f3jH6w0grasJ4
+JD1dQ6wtNDmxxaWmhinGYHR6MEFbKV6S8z5BPhYeGBVpH6Q+n85PLBKZTgxG/GER
+7WkYLO9xY5MS8wJyyuO/ycYmYE5Rya1wuDXhua5qC1t4RfCQRt7t7/sNh55axnZx
+hE5PHrZvJyDIazXIWWFEdJyxQEIoDlpdQrEZiMT+P5yQ0yYmi0Idnw7GQcki9d3w
+8+C3LA75DAbS46YW
+-----END PGP SIGNATURE-----

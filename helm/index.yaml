@@ -502,6 +502,36 @@ entries:
     urls:
     - https://scholtz.github.io/AlgorandNodes/helm/aramid-relay-1.0.0.tgz
     version: 1.0.0
+  aramid-soldier:
+  - annotations:
+      artifacthub.io/links: |
+        - name: Aramid
+          url: https://aramid.finance
+        - name: Source
+          url: https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-soldier
+        - name: Soldier app
+          url: https://github.com/AramidFinance/aramid-bridge/tree/main/projects/soldier-app
+      artifacthub.io/signKey: |
+        fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
+        url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
+    apiVersion: v2
+    appVersion: 1.0.0
+    created: "2026-12-20T11:58:47.183713712Z"
+    description: Aramid bridge soldier (validator and relayer of the Aramid bridge),
+      with its own Redis.
+    digest: 320e041afa9a78fe1c4a9da6019c516d6edb289cb00fe3c7d28227783c54e023
+    home: https://aramid.finance
+    maintainers:
+    - email: helm-aramid@biatec.io
+      name: Biatec
+    name: aramid-soldier
+    sources:
+    - https://github.com/scholtz/AlgorandNodes
+    - https://github.com/AramidFinance/aramid-bridge
+    type: application
+    urls:
+    - https://scholtz.github.io/AlgorandNodes/helm/aramid-soldier-1.0.0.tgz
+    version: 1.0.0
   voimain-indexer:
   - apiVersion: v2
     appVersion: 3.11.1
@@ -636,4 +666,4 @@ entries:
     urls:
     - https://scholtz.github.io/AlgorandNodes/helm/voimain-relay-5.1.1.tgz
     version: 5.1.1
-generated: "2026-12-14T17:10:12.280327405Z"
+generated: "2026-12-20T11:58:47.182556905Z"
