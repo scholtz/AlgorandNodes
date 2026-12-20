@@ -60,7 +60,7 @@ nameOverride: ""
 fullnameOverride: ""
 
 ## @section Configuration and Secrets
-## @param config Settings of the explorer that are not secret, as environment variables of the API, the daemon and the migration job (map of name to value; every value is written as a string). The chart itself sets `API_HOST` and `API_PORT`. The names are documented in the explorer's README. A change restarts the pods
+## @param config Settings of the explorer that are not secret, as environment variables of the API, the daemon and the migration job (map of name to value; every value is written as a string, a number without an exponent). The chart itself sets `API_HOST` and `API_PORT`. The names are documented in the explorer's README. A change restarts the pods
 config: {}
 
 ## @param existingSecret Name of the Secret with the keys `DATABASE_URL`, `ADMIN_API_KEY`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and, optionally, `ALCHEMY_BASE_URL` and `ALCHEMY_ARBITRUM_URL`. Required (README.md, "Secrets")
@@ -74,7 +74,7 @@ killSwitch:
 
 ## @section Database migration
 migration:
-  ## @param migration.enabled Run `python -m alembic upgrade head` with the new API image before every upgrade (a Helm `pre-upgrade` hook: the new API and daemon start only after it succeeded). A first install runs no job: the daemon creates the schema when it starts
+  ## @param migration.enabled Run `python -m alembic upgrade head` with the new API image before every upgrade (a Helm `pre-upgrade` hook: the new API and daemon start only after it succeeded). A first install runs no job when the release has its own PostgreSQL (the daemon creates the schema when it starts); with `postgres.enabled=false` the job runs before the install too
   enabled: true
   ## @param migration.activeDeadlineSeconds Time the migration job may take. Give `helm upgrade` a `--timeout` that is longer
   activeDeadlineSeconds: 1800
@@ -97,7 +97,7 @@ postgres:
   image:
     ## @param postgres.image.repository PostgreSQL image repository
     repository: "postgres"
-    ## @param postgres.image.tag PostgreSQL image tag. A new major version is never a plain upgrade: the image refuses to start on the data of the older one (README.md, "PostgreSQL major version")
+    ## @param postgres.image.tag PostgreSQL image tag, as a string (`--set-string`, or quoted in a values file). A new major version is never a plain upgrade: the image refuses to start on the data of the older one (README.md, "PostgreSQL major version")
     tag: "19"
     ## @param postgres.image.digest PostgreSQL image digest (pins the tag)
     digest: "sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e"
@@ -119,7 +119,7 @@ postgres:
   persistence:
     ## @param postgres.persistence.existingClaim Use this PersistentVolumeClaim for the data instead of creating one
     existingClaim: ""
-    ## @param postgres.persistence.storageClassName Storage class of the created claim (empty: the default class of the cluster)
+    ## @param postgres.persistence.storageClassName Storage class of the created claim (empty: the default class of the cluster, or no class when `volumeName` is set)
     storageClassName: ""
     ## @param postgres.persistence.volumeName Bind the created claim to this PersistentVolume, one that a cluster admin created (empty: the storage class provides one)
     volumeName: ""
@@ -156,7 +156,7 @@ ingress:
     ## @param ingress.tls.secretName Secret of the certificate (written by cert-manager when the annotation above names an issuer). Empty: `<full name>-tls`
     secretName: ""
   admin:
-    ## @param ingress.admin.blocked Keep the admin API (`/api/admin`) off the Ingress: the path is routed to a Service without endpoints and answers 503, with every ingress controller. Reach the admin API with `kubectl port-forward`. false: the path gets an Ingress of its own with `ingress.admin.annotations`
+    ## @param ingress.admin.blocked Keep the admin API (`/api/admin`) off the Ingress: the path is routed to a Service without endpoints and answers 503. Reach the admin API with `kubectl port-forward`. false: the path gets an Ingress of its own with `ingress.admin.annotations`, for ingress-nginx (README.md, "Admin API")
     blocked: true
     ## @param ingress.admin.annotations Annotations of the Ingress of the admin API when it is not blocked. Restrict it there, for example `nginx.ingress.kubernetes.io/whitelist-source-range`; without a restriction the admin API is protected by its key only
     annotations: {}

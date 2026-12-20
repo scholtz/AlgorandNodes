@@ -24,7 +24,8 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end -}}
 
-{{/* Labels every pod of the release carries; a component label is added next to them */}}
+{{/* Labels every pod of the release carries; a component label is added next to them. The pod
+     templates carry these only, not the chart version: a new chart version alone restarts no pod */}}
 {{- define "aramid-explorer.selector" -}}
 app.kubernetes.io/name: {{ include "aramid-explorer.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
@@ -67,13 +68,14 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 
 {{/* The settings of the explorer as ConfigMap data: the values of `config` as strings, and the two
-     the chart owns (the containers listen on the port the Service and the probes use) */}}
+     the chart owns (the containers listen on the port the Service and the probes use). A number of
+     a values file is a float for Helm: it is written the JSON way, which has no exponent below 1e21 */}}
 {{- define "aramid-explorer.configData" -}}
 API_HOST: "0.0.0.0"
 API_PORT: "8000"
 {{- range $key, $value := (.Values.config | default dict) }}
 {{- if not (has $key (list "API_HOST" "API_PORT")) }}
-{{ $key }}: {{ toString $value | quote }}
+{{ $key }}: {{ ternary (toJson $value) (toString $value) (kindIs "float64" $value) | quote }}
 {{- end }}
 {{- end }}
 {{- end -}}

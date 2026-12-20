@@ -6,14 +6,15 @@ metadata:
   labels:
     {{- include "aramid-bridge-web.labels" . | nindent 4 }}
 spec:
-  replicas: {{ .Values.replicaCount | default 1 }}
+  replicas: {{ kindIs "invalid" .Values.replicaCount | ternary 1 .Values.replicaCount }}
   selector:
     matchLabels:
       {{- include "aramid-bridge-web.selector" . | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "aramid-bridge-web.labels" . | nindent 8 }}
+        # not the chart version: a new chart version alone restarts no pod
+        {{- include "aramid-bridge-web.selector" . | nindent 8 }}
       annotations:
         # a changed config.json restarts the pods (the file is mounted with subPath, which is not refreshed)
         checksum/config: {{ include "aramid-bridge-web.configJson" . | sha256sum }}

@@ -5,5 +5,5 @@ metadata:
   labels:
     {{- include "aramid-bridge-web.labels" . | nindent 4 }}
 data:
-  config.json: |-
-    {{- include "aramid-bridge-web.configJson" . | nindent 4 }}
+  # as one quoted string: the file reaches the pod byte for byte, final line break included
+  config.json: {{ include "aramid-bridge-web.configJson" . | toJson }}

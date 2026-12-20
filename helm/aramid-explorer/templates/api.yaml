@@ -7,7 +7,7 @@ metadata:
     {{- include "aramid-explorer.labels" . | nindent 4 }}
     app.kubernetes.io/component: api
 spec:
-  replicas: {{ .Values.api.replicaCount | default 1 }}
+  replicas: {{ kindIs "invalid" .Values.api.replicaCount | ternary 1 .Values.api.replicaCount }}
   selector:
     matchLabels:
       {{- include "aramid-explorer.selector" . | nindent 6 }}
@@ -15,7 +15,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "aramid-explorer.labels" . | nindent 8 }}
+        {{- include "aramid-explorer.selector" . | nindent 8 }}
         app.kubernetes.io/component: api
       annotations:
         # the settings are read at start: a changed ConfigMap restarts the pods

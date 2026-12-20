@@ -19,7 +19,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "aramid-explorer.labels" . | nindent 8 }}
+        {{- include "aramid-explorer.selector" . | nindent 8 }}
         app.kubernetes.io/component: daemon
       annotations:
         # the settings are read at start: a changed ConfigMap restarts the pod

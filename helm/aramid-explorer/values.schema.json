@@ -145,7 +145,7 @@
         },
         "config": {
             "type": "object",
-            "description": "Settings of the explorer that are not secret, as environment variables of the API, the daemon and the migration job (map of name to value; every value is written as a string). The chart itself sets `API_HOST` and `API_PORT`. The names are documented in the explorer's README. A change restarts the pods",
+            "description": "Settings of the explorer that are not secret, as environment variables of the API, the daemon and the migration job (map of name to value; every value is written as a string, a number without an exponent). The chart itself sets `API_HOST` and `API_PORT`. The names are documented in the explorer's README. A change restarts the pods",
             "default": {}
         },
         "existingSecret": {
@@ -173,7 +173,7 @@
             "properties": {
                 "enabled": {
                     "type": "boolean",
-                    "description": "Run `python -m alembic upgrade head` with the new API image before every upgrade (a Helm `pre-upgrade` hook: the new API and daemon start only after it succeeded). A first install runs no job: the daemon creates the schema when it starts",
+                    "description": "Run `python -m alembic upgrade head` with the new API image before every upgrade (a Helm `pre-upgrade` hook: the new API and daemon start only after it succeeded). A first install runs no job when the release has its own PostgreSQL (the daemon creates the schema when it starts); with `postgres.enabled=false` the job runs before the install too",
                     "default": true
                 },
                 "activeDeadlineSeconds": {
@@ -236,7 +236,7 @@
                         },
                         "tag": {
                             "type": "string",
-                            "description": "PostgreSQL image tag. A new major version is never a plain upgrade: the image refuses to start on the data of the older one (README.md, \"PostgreSQL major version\")",
+                            "description": "PostgreSQL image tag, as a string (`--set-string`, or quoted in a values file). A new major version is never a plain upgrade: the image refuses to start on the data of the older one (README.md, \"PostgreSQL major version\")",
                             "default": "19"
                         },
                         "digest": {
@@ -301,7 +301,7 @@
                         },
                         "storageClassName": {
                             "type": "string",
-                            "description": "Storage class of the created claim (empty: the default class of the cluster)",
+                            "description": "Storage class of the created claim (empty: the default class of the cluster, or no class when `volumeName` is set)",
                             "default": ""
                         },
                         "volumeName": {
@@ -392,7 +392,7 @@
                     "properties": {
                         "blocked": {
                             "type": "boolean",
-                            "description": "Keep the admin API (`/api/admin`) off the Ingress: the path is routed to a Service without endpoints and answers 503, with every ingress controller. Reach the admin API with `kubectl port-forward`. false: the path gets an Ingress of its own with `ingress.admin.annotations`",
+                            "description": "Keep the admin API (`/api/admin`) off the Ingress: the path is routed to a Service without endpoints and answers 503. Reach the admin API with `kubectl port-forward`. false: the path gets an Ingress of its own with `ingress.admin.annotations`, for ingress-nginx (README.md, \"Admin API\")",
                             "default": true
                         },
                         "annotations": {

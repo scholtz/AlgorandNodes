@@ -44,6 +44,8 @@ helm upgrade --install aramid-bridge-web biatec-repo/aramid-bridge-web --version
 
 The namespace must exist. `config.json` is the configuration file of the environment (`projects/frontend/k8s/<environment>/config.json` of the bridge repository). Pass it with `--set-file`, so that it reaches the pod byte for byte.
 
+Quote the CPU values of `resources` in a values file (or use `--set-string`): the schema of the chart wants strings there.
+
 The image is chosen by digest only (`image.digest`); the chart refuses a tag. The digest of a build is in the summary of the pipeline run that built it.
 
 ## Response headers

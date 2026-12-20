@@ -44,8 +44,10 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- if not (trim $text) -}}
 {{- fail "configJson must be set to the content of config.json (--set-file configJson=config.json)" -}}
 {{- end -}}
-{{- if or (not (hasPrefix "{" (trim $text))) (hasKey (fromJson $text) "Error") -}}
+{{- if not (hasPrefix "{" (trim $text)) -}}
 {{- fail "configJson is not a JSON object" -}}
 {{- end -}}
+{{- /* fails the render with the position of the mistake when the text is not valid JSON */ -}}
+{{- $parsed := mustFromJson $text -}}
 {{- $text -}}
 {{- end -}}

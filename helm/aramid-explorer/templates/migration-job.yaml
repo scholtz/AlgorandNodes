@@ -1,10 +1,13 @@
 {{- if .Values.migration.enabled }}
 {{- $fullname := include "aramid-explorer.fullname" . -}}
+{{- /* with a PostgreSQL of its own a first install has no database to migrate before it; with
+       an external one the database may hold data already */ -}}
+{{- $hook := .Values.postgres.enabled | ternary "pre-upgrade" "pre-install,pre-upgrade" -}}
 # The new API and daemon must not start on the old schema: before an upgrade changes them, this
 # job migrates the database with the new API image. It runs as a hook, so it gets the settings of
 # the new release from a ConfigMap of its own (the ConfigMap of the release still holds the old
-# ones at that point). A first install has no database yet and runs no job: the daemon migrates
-# when it starts.
+# ones at that point). A first install with the PostgreSQL of the release runs no job (that
+# PostgreSQL starts with the release): the daemon migrates when it starts.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -13,7 +16,7 @@ metadata:
     {{- include "aramid-explorer.labels" . | nindent 4 }}
     app.kubernetes.io/component: migration
   annotations:
-    helm.sh/hook: pre-upgrade
+    helm.sh/hook: {{ $hook }}
     helm.sh/hook-weight: "-5"
     helm.sh/hook-delete-policy: before-hook-creation
 data:
@@ -27,7 +30,7 @@ metadata:
     {{- include "aramid-explorer.labels" . | nindent 4 }}
     app.kubernetes.io/component: migration
   annotations:
-    helm.sh/hook: pre-upgrade
+    helm.sh/hook: {{ $hook }}
     helm.sh/hook-weight: "0"
     # a failed job stays until the next upgrade, for its log
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
@@ -37,7 +40,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "aramid-explorer.labels" . | nindent 8 }}
+        {{- include "aramid-explorer.selector" . | nindent 8 }}
         app.kubernetes.io/component: migration
     spec:
       restartPolicy: Never

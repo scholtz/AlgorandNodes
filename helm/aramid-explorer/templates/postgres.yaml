@@ -18,7 +18,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "aramid-explorer.labels" . | nindent 8 }}
+        {{- include "aramid-explorer.selector" . | nindent 8 }}
         app.kubernetes.io/component: postgres
     spec:
       automountServiceAccountToken: false
@@ -122,8 +122,11 @@ metadata:
     helm.sh/resource-policy: keep
 spec:
   accessModes: ["ReadWriteOnce"]
-  {{- with .Values.postgres.persistence.storageClassName }}
-  storageClassName: {{ . | quote }}
+  {{- if .Values.postgres.persistence.storageClassName }}
+  storageClassName: {{ .Values.postgres.persistence.storageClassName | quote }}
+  {{- else if .Values.postgres.persistence.volumeName }}
+  # a prepared volume without a class: the default class of the cluster must not be filled in
+  storageClassName: ""
   {{- end }}
   {{- with .Values.postgres.persistence.volumeName }}
   volumeName: {{ . | quote }}
