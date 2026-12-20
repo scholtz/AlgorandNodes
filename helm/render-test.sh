@@ -140,6 +140,10 @@ render aramid-soldier "${soldier[@]}" --set redis.enabled=false --set networkPol
     --set state.existingClaim=mine --set logs.persistence=true --set logs.existingClaim=mylogs
 render aramid-soldier "${soldier[@]}" --set redis.persistence.existingClaim=myredis --set redis.image.digest=
 render aramid-soldier "${soldier[@]}" --set killSwitchPod.enabled=true --set redis.enabled=false --set 'tolerations[0].key=k'
+render aramid-soldier "${soldier[@]}" --set killSwitchPod.enabled=true --set 'killSwitchPod.tolerations[0].key=k' \
+    --set 'killSwitchPod.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchExpressions[0].key=k' \
+    --set 'killSwitchPod.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchExpressions[0].operator=Exists' \
+    --set redis.maxmemory=500mb --set 'podAnnotations.a=b'
 must_fail "image.digest must be set" aramid-soldier --set config.existingSecret=env --set redis.auth.existingSecret=redis
 must_fail "image.digest must be set" aramid-soldier "${soldier[@]}" --set image.digest=latest
 must_fail "image.digest must be set" aramid-soldier "${soldier[@]}" --set "image.digest=sha256:$(printf 'A%.0s' {1..64})"
