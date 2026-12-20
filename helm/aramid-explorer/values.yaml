@@ -67,7 +67,7 @@ config: {}
 existingSecret: ""
 
 killSwitch:
-  ## @param killSwitch.mnemonicSecret Name of a Secret with the key `KILL_SWITCH_ACCOUNT_MNEMONIC`, the signing account of the kill switch. Only the daemon gets it. Empty: the daemon publishes no freeze. Never set it for an environment that is not production
+  ## @param killSwitch.mnemonicSecret Name of a Secret with the key `KILL_SWITCH_ACCOUNT_MNEMONIC`, the signing account of the kill switch. Only the daemon gets it, and it does not start without that Secret. Empty: the daemon publishes no freeze. Never set it for an environment that is not production
   mnemonicSecret: ""
   ## @param killSwitch.algodTokenSecret Name of a Secret with the key `KILL_SWITCH_ALGOD_TOKEN`, for a `KILL_SWITCH_ALGOD_URL` that wants a token. Only the daemon gets it. The Secret may be missing
   algodTokenSecret: ""
@@ -92,14 +92,14 @@ migration:
 
 ## @section PostgreSQL
 postgres:
-  ## @param postgres.enabled Run a PostgreSQL in the release (false: `DATABASE_URL` of the Secret points to your own)
+  ## @param postgres.enabled Run a PostgreSQL in the release (false: `DATABASE_URL` of the Secret points to your own, which the daemon must be allowed to reach in `networkPolicy.extraDaemonEgress`)
   enabled: true
   image:
     ## @param postgres.image.repository PostgreSQL image repository
     repository: "postgres"
     ## @param postgres.image.tag PostgreSQL image tag, as a string (`--set-string`, or quoted in a values file). A new major version is never a plain upgrade: the image refuses to start on the data of the older one (README.md, "PostgreSQL major version")
     tag: "19"
-    ## @param postgres.image.digest PostgreSQL image digest (pins the tag)
+    ## @param postgres.image.digest PostgreSQL image digest (pins the tag, and wins over it: change or empty it together with the tag)
     digest: "sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e"
     ## @param postgres.image.pullPolicy PostgreSQL image pull policy
     pullPolicy: "IfNotPresent"
@@ -156,7 +156,7 @@ ingress:
     ## @param ingress.tls.secretName Secret of the certificate (written by cert-manager when the annotation above names an issuer). Empty: `<full name>-tls`
     secretName: ""
   admin:
-    ## @param ingress.admin.blocked Keep the admin API (`/api/admin`) off the Ingress: the path is routed to a Service without endpoints and answers 503. Reach the admin API with `kubectl port-forward`. false: the path gets an Ingress of its own with `ingress.admin.annotations`, for ingress-nginx (README.md, "Admin API")
+    ## @param ingress.admin.blocked Keep the admin API (`/api/admin`) off the Ingress: the path is routed to a Service without endpoints and answers 503 (checked with ingress-nginx and Cilium; README.md, "Admin API"). Reach the admin API with `kubectl port-forward`. false: the path gets an Ingress of its own with `ingress.admin.annotations`, for ingress-nginx (README.md, "Admin API")
     blocked: true
     ## @param ingress.admin.annotations Annotations of the Ingress of the admin API when it is not blocked. Restrict it there, for example `nginx.ingress.kubernetes.io/whitelist-source-range`; without a restriction the admin API is protected by its key only
     annotations: {}

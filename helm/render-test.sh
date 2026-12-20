@@ -266,17 +266,18 @@ fi
 # numbers of a values file are floats for Helm: they must reach the pods without an exponent
 explorerValues=$(mktemp)
 trap 'rm -f "$webConfig" "$explorerValues"' EXIT
-printf 'config:\n  BLOCK: 1627658\n  SIZE: 10485760\n  RATIO: 0.01\n  FLAG: true\n  TEXT: "a b"\n' > "$explorerValues"
+printf 'config:\n  BLOCK: 1627658\n  SIZE: 10485760\n  RATIO: 0.01\n  FLAG: true\n  TEXT: "a b"\n  LIST: [{a: 1}]\n' > "$explorerValues"
 out=$(helm template test aramid-explorer "${explorer[@]}" --values "$explorerValues")
-for line in 'BLOCK: "1627658"' 'SIZE: "10485760"' 'RATIO: "0.01"' 'FLAG: "true"' 'TEXT: "a b"'; do
-    if [ "$(grep -c "^  $line\$" <<< "$out")" != 2 ]; then
+for line in '"BLOCK": "1627658"' '"SIZE": "10485760"' '"RATIO": "0.01"' '"FLAG": "true"' '"TEXT": "a b"' '"LIST": "[{\"a\":1}]"'; do
+    if [ "$(grep -cF "  $line" <<< "$out")" != 2 ]; then
         echo "::error::aramid-explorer: config must be written as plain strings in both ConfigMaps ($line)"
         exit 1
     fi
 done
 # the migration: before an upgrade only with the PostgreSQL of the release, before the install too with an external one
-out=$(helm template test aramid-explorer "${explorer[@]}" --set postgres.enabled=false)
-if [ "$(grep -c 'helm.sh/hook: pre-install,pre-upgrade$' <<< "$out")" != 2 ]; then
+must_fail "the daemon could not reach your PostgreSQL" aramid-explorer "${explorer[@]}" --set postgres.enabled=false
+out=$(helm template test aramid-explorer "${explorer[@]}" --set postgres.enabled=false --set 'networkPolicy.extraDaemonEgress[0].ports[0].port=5432')
+if [ "$(grep -c 'helm.sh/hook: pre-install,pre-upgrade$' <<< "$out")" != 2 ] || grep -q 'wait-for-postgres' <<< "$out"; then
     echo "::error::aramid-explorer: with postgres.enabled=false the migration must also run before the install"
     exit 1
 fi
@@ -295,8 +296,8 @@ must_fail "existingSecret must name" aramid-explorer --set "api.image.digest=$di
 must_fail "ingress.host must be set" aramid-explorer "${explorer[@]}" --set ingress.enabled=true
 out=$(helm template test aramid-explorer "${explorer[@]}" --set config.API_PORT=1 --set config.N=30)
 if grep -q '^kind: \(Secret\|Ingress\)' <<< "$out" || [ "$(grep -c 'helm.sh/hook: pre-upgrade' <<< "$out")" != 2 ] \
-    || [ "$(grep -c 'automountServiceAccountToken: false' <<< "$out")" != 4 ] || grep -q 'API_PORT: "1"' <<< "$out" \
-    || [ "$(grep -c '  N: "30"' <<< "$out")" != 2 ] || grep -q 'image: scholtz2/[^@]*$' <<< "$out"; then
+    || [ "$(grep -c 'automountServiceAccountToken: false' <<< "$out")" != 4 ] || [ "$(grep -c 'name: wait-for-postgres' <<< "$out")" != 3 ] || grep -q 'API_PORT": "1"' <<< "$out" \
+    || [ "$(grep -c '  "N": "30"' <<< "$out")" != 2 ] || grep -q 'image: scholtz2/[^@]*$' <<< "$out"; then
     echo "::error::aramid-explorer: no Secret or Ingress by default, the migration job and its settings as pre-upgrade hooks, no service account token, API_PORT owned by the chart, values as strings, images by digest"
     exit 1
 fi

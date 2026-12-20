@@ -52,6 +52,11 @@ spec:
       {{- end }}
       securityContext:
         {{- include "aramid-explorer.podSecurityContext" . | nindent 8 }}
+      {{- if .Values.postgres.enabled }}
+      # an upgrade may run while PostgreSQL restarts
+      initContainers:
+        {{- include "aramid-explorer.waitForPostgres" (dict "root" . "image" (include "aramid-explorer.apiImage" .) "pullPolicy" .Values.api.image.pullPolicy) | nindent 8 }}
+      {{- end }}
       containers:
         - name: migrate
           image: {{ include "aramid-explorer.apiImage" . }}

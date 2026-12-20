@@ -158,7 +158,7 @@
             "properties": {
                 "mnemonicSecret": {
                     "type": "string",
-                    "description": "Name of a Secret with the key `KILL_SWITCH_ACCOUNT_MNEMONIC`, the signing account of the kill switch. Only the daemon gets it. Empty: the daemon publishes no freeze. Never set it for an environment that is not production",
+                    "description": "Name of a Secret with the key `KILL_SWITCH_ACCOUNT_MNEMONIC`, the signing account of the kill switch. Only the daemon gets it, and it does not start without that Secret. Empty: the daemon publishes no freeze. Never set it for an environment that is not production",
                     "default": ""
                 },
                 "algodTokenSecret": {
@@ -223,7 +223,7 @@
             "properties": {
                 "enabled": {
                     "type": "boolean",
-                    "description": "Run a PostgreSQL in the release (false: `DATABASE_URL` of the Secret points to your own)",
+                    "description": "Run a PostgreSQL in the release (false: `DATABASE_URL` of the Secret points to your own, which the daemon must be allowed to reach in `networkPolicy.extraDaemonEgress`)",
                     "default": true
                 },
                 "image": {
@@ -241,7 +241,7 @@
                         },
                         "digest": {
                             "type": "string",
-                            "description": "PostgreSQL image digest (pins the tag)",
+                            "description": "PostgreSQL image digest (pins the tag, and wins over it: change or empty it together with the tag)",
                             "default": "sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e"
                         },
                         "pullPolicy": {
@@ -392,7 +392,7 @@
                     "properties": {
                         "blocked": {
                             "type": "boolean",
-                            "description": "Keep the admin API (`/api/admin`) off the Ingress: the path is routed to a Service without endpoints and answers 503. Reach the admin API with `kubectl port-forward`. false: the path gets an Ingress of its own with `ingress.admin.annotations`, for ingress-nginx (README.md, \"Admin API\")",
+                            "description": "Keep the admin API (`/api/admin`) off the Ingress: the path is routed to a Service without endpoints and answers 503 (checked with ingress-nginx and Cilium; README.md, \"Admin API\"). Reach the admin API with `kubectl port-forward`. false: the path gets an Ingress of its own with `ingress.admin.annotations`, for ingress-nginx (README.md, \"Admin API\")",
                             "default": true
                         },
                         "annotations": {

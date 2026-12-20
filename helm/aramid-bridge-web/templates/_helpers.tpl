@@ -46,8 +46,10 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 {{- if not (hasPrefix "{" (trim $text)) -}}
 {{- fail "configJson is not a JSON object" -}}
-{{- end -}}
-{{- /* fails the render with the position of the mistake when the text is not valid JSON */ -}}
+{{- else -}}
+{{- /* fails the render with the parser's message when the text is not valid JSON (only reached with
+       an object-like text: `helm lint` goes on after a `fail`) */ -}}
 {{- $parsed := mustFromJson $text -}}
+{{- end -}}
 {{- $text -}}
 {{- end -}}

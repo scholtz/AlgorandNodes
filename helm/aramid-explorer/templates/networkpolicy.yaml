@@ -87,6 +87,9 @@ spec:
   policyTypes: ["Ingress"]
   ingress: []
 {{- if .Values.networkPolicy.restrictDaemonEgress }}
+{{- if and (not .Values.postgres.enabled) (not .Values.networkPolicy.extraDaemonEgress) }}
+{{- fail "postgres.enabled=false with networkPolicy.restrictDaemonEgress: the daemon could not reach your PostgreSQL. Allow it in networkPolicy.extraDaemonEgress, or set networkPolicy.restrictDaemonEgress=false" }}
+{{- end }}
 ---
 # The daemon may hold the signing key of the kill switch: it connects only to DNS, its PostgreSQL
 # and https anywhere (the chain indexers and RPC endpoints; a NetworkPolicy cannot name hosts).

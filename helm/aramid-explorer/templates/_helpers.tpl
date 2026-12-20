@@ -71,11 +71,12 @@ app.kubernetes.io/instance: {{ .Release.Name }}
      the chart owns (the containers listen on the port the Service and the probes use). A number of
      a values file is a float for Helm: it is written the JSON way, which has no exponent below 1e21 */}}
 {{- define "aramid-explorer.configData" -}}
-API_HOST: "0.0.0.0"
-API_PORT: "8000"
+"API_HOST": "0.0.0.0"
+"API_PORT": "8000"
 {{- range $key, $value := (.Values.config | default dict) }}
 {{- if not (has $key (list "API_HOST" "API_PORT")) }}
-{{ $key }}: {{ ternary (toJson $value) (toString $value) (kindIs "float64" $value) | quote }}
+{{- /* numbers, lists and maps the JSON way; the name quoted, or YAML reads N, NO, ON as booleans */}}
+{{ $key | quote }}: {{ ternary (toJson $value) (toString $value) (or (kindIs "float64" $value) (kindIs "map" $value) (kindIs "slice" $value)) | quote }}
 {{- end }}
 {{- end }}
 {{- end -}}
