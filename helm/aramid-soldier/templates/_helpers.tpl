@@ -84,3 +84,32 @@ readOnlyRootFilesystem: true
 capabilities:
   drop: ["ALL"]
 {{- end -}}
+
+{{/* policyTypes, ingress and egress of the soldier and the kill switch pod: no ingress; egress open, or the operator's rules
+     plus DNS and the release's Redis */}}
+{{- define "aramid-soldier.egressSpec" }}
+{{- with .Values.networkPolicy.soldierEgress }}
+  policyTypes: ["Ingress", "Egress"]
+  ingress: []
+  egress:
+    # added by the chart: name resolution and the Redis of this release (the soldier does not start without them)
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    {{- if $.Values.redis.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "aramid-soldier.redisSelector" $ | nindent 14 }}
+      ports:
+        - port: 6379
+          protocol: TCP
+    {{- end }}
+    {{- toYaml . | nindent 4 }}
+  {{- else }}
+  policyTypes: ["Ingress"]
+  ingress: []
+  {{- end }}
+{{- end -}}

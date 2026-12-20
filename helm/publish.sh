@@ -87,6 +87,8 @@ publish() {
     local added="" name version pkg reason
     # charts whose published versions are never recreated (they change only with a new version)
     local immutableCharts="aramid-soldier"
+    # a changed published version of such a chart fails the run, after the other charts were published
+    local failed=0
     for chartFile in "$repoDir"/helm/*/Chart.yaml; do
         chartDir=$(dirname "$chartFile")
         name=$(awk '/^name:/{print $2}' "$chartFile")
@@ -116,7 +118,8 @@ publish() {
                     continue
                 fi
                 echo "::error::$name: the sources differ from the published $pkg; published versions of $name are immutable, raise its version" >&2
-                exit 1
+                failed=1
+                continue
             fi
             helm package "$chartDir" -d "$tmp/add" "${signArgs[@]}" > /dev/null
             if [ ${#signArgs[@]} -gt 0 ]; then
@@ -154,11 +157,11 @@ publish() {
     git -C "$work" add -A helm
     if git -C "$work" diff --cached --quiet; then
         echo "helm repository is up to date, nothing to publish"
-        return 0
+        return $failed
     fi
     if [ $push -eq 0 ]; then
         echo "not publishing (--no-push):${added:- metadata only}"
-        return 0
+        return $failed
     fi
     git -C "$work" commit -q -m "publish${added:- repository metadata}"
     git -C "$work" push -q origin "HEAD:refs/heads/$branch" || return 3
@@ -166,6 +169,7 @@ publish() {
     if [ "${GITHUB_STEP_SUMMARY:-}" != "" ]; then
         echo "Published helm charts:${added:- repository metadata only}" >> "$GITHUB_STEP_SUMMARY"
     fi
+    return $failed
 }
 
 setup_signing
