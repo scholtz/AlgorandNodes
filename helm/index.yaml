@@ -144,6 +144,66 @@ entries:
     urls:
     - https://scholtz.github.io/AlgorandNodes/helm/algorand-relay-4.0.2.tgz
     version: 4.0.2
+  aramid-bridge-web:
+  - annotations:
+      artifacthub.io/links: |
+        - name: Aramid
+          url: https://aramid.finance
+        - name: Source
+          url: https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-bridge-web
+        - name: Web application
+          url: https://github.com/AramidFinance/aramid-bridge/tree/main/projects/frontend
+      artifacthub.io/signKey: |
+        fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
+        url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
+    apiVersion: v2
+    appVersion: 1.0.0
+    created: "2026-12-20T22:07:52.034608066Z"
+    description: Web application of the Aramid bridge (static site served by nginx),
+      with its runtime configuration and an optional Ingress.
+    digest: 1a380d9539323b274f333f7d848b82ae0ff2849150062812b6d33e7840bfad24
+    home: https://aramid.finance
+    maintainers:
+    - email: helm-aramid@biatec.io
+      name: Biatec
+    name: aramid-bridge-web
+    sources:
+    - https://github.com/scholtz/AlgorandNodes
+    - https://github.com/AramidFinance/aramid-bridge
+    type: application
+    urls:
+    - https://scholtz.github.io/AlgorandNodes/helm/aramid-bridge-web-1.0.0.tgz
+    version: 1.0.0
+  aramid-explorer:
+  - annotations:
+      artifacthub.io/links: |
+        - name: Aramid
+          url: https://aramid.finance
+        - name: Source
+          url: https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-explorer
+        - name: Explorer
+          url: https://github.com/AramidFinance/aramid-bridge/tree/main/projects/explorer
+      artifacthub.io/signKey: |
+        fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
+        url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
+    apiVersion: v2
+    appVersion: 1.0.0
+    created: "2026-12-20T22:07:52.035466715Z"
+    description: Explorer of the Aramid bridge (API with the web interface, chain
+      monitoring daemon, PostgreSQL), with an optional Ingress.
+    digest: 014b7d44752adf187d502ca4bd3efbcb7b0f59b30064f87bed90cc27db3102bd
+    home: https://aramid.finance
+    maintainers:
+    - email: helm-aramid@biatec.io
+      name: Biatec
+    name: aramid-explorer
+    sources:
+    - https://github.com/scholtz/AlgorandNodes
+    - https://github.com/AramidFinance/aramid-bridge
+    type: application
+    urls:
+    - https://scholtz.github.io/AlgorandNodes/helm/aramid-explorer-1.0.0.tgz
+    version: 1.0.0
   aramid-indexer:
   - annotations:
       artifacthub.io/links: |
@@ -666,4 +726,4 @@ entries:
     urls:
     - https://scholtz.github.io/AlgorandNodes/helm/voimain-relay-5.1.1.tgz
     version: 5.1.1
-generated: "2026-12-20T11:58:47.182556905Z"
+generated: "2026-12-20T22:07:52.034059959Z"
