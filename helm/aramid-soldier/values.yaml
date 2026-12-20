@@ -144,5 +144,5 @@ killSwitchPod:
 networkPolicy:
   ## @param networkPolicy.enabled Create NetworkPolicies: no inbound traffic to the soldier, Redis reachable from the soldier pod only. Needs a network plugin that enforces them
   enabled: true
-  ## @param networkPolicy.soldierEgress Egress rules of the soldier (list of NetworkPolicyEgressRule). Empty: all egress is allowed (the soldier calls algod, indexer, RPC and IPFS endpoints that the chart does not know)
+  ## @param networkPolicy.soldierEgress Egress rules of the soldier (list of NetworkPolicyEgressRule). Empty: all egress is allowed (the soldier calls algod, indexer, RPC and IPFS endpoints that the chart does not know). With rules, the chart adds DNS (port 53) and the Redis of the release itself
   soldierEgress: []

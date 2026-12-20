@@ -165,6 +165,12 @@ if ! grep -q 'readOnlyRootFilesystem: true' <<< "$out" || grep -q 'readOnlyRootF
     echo "::error::aramid-soldier: every container must be read-only without a service account token, and the chart must create no Secret"
     exit 1
 fi
+# egress rules keep DNS and the release's Redis reachable
+out=$(helm template test aramid-soldier "${soldier[@]}" --set 'networkPolicy.soldierEgress[0].ports[0].port=443')
+if ! grep -q 'port: 53' <<< "$out" || ! grep -q 'port: 6379' <<< "$(sed -n '/^  name: test-aramid-soldier$/,/^---/p' <<< "$out")"; then
+    echo "::error::aramid-soldier: networkPolicy.soldierEgress must keep DNS and the release's Redis reachable"
+    exit 1
+fi
 # without a Redis of the chart, nothing waits for it
 out=$(helm template test aramid-soldier "${soldier[@]}" --set redis.enabled=false)
 if grep -q 'wait-for-redis' <<< "$out" || grep -q 'component: redis' <<< "$out"; then

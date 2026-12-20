@@ -310,7 +310,7 @@
                 },
                 "soldierEgress": {
                     "type": "array",
-                    "description": "Egress rules of the soldier (list of NetworkPolicyEgressRule). Empty: all egress is allowed (the soldier calls algod, indexer, RPC and IPFS endpoints that the chart does not know)",
+                    "description": "Egress rules of the soldier (list of NetworkPolicyEgressRule). Empty: all egress is allowed (the soldier calls algod, indexer, RPC and IPFS endpoints that the chart does not know). With rules, the chart adds DNS (port 53) and the Redis of the release itself",
                     "default": [],
                     "items": {}
                 }

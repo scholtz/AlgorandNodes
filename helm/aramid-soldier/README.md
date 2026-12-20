@@ -48,15 +48,16 @@ Create the namespace and three Secrets. Do it from files on a machine you trust,
 2. **The key of the secure storage** (`secureConfigKey.existingSecret`), a separate Secret, so that the key never sits next to the data it decrypts:
 
    ```bash
-   # 32 random bytes as hex, generated straight into the file (never echo it)
-   openssl rand -hex 32 > secure-config-key && chmod 600 secure-config-key
+   # 32 random bytes as hex, generated straight into the file (never echo it), without a trailing newline:
+   # the soldier takes the value as it is and refuses anything but 64 hex characters
+   openssl rand -hex 32 | tr -d '\n' > secure-config-key && chmod 600 secure-config-key
    kubectl -n aramid-soldier create secret generic soldier-secure-key --from-file=SECURE_CONFIG_KEY=secure-config-key
    ```
 
 3. **The Redis password** (`redis.auth.existingSecret`). Use a hex password: it is written into the Redis configuration as it is, and the same value goes into the url of `redis.json`:
 
    ```bash
-   openssl rand -hex 32 > redis-password && chmod 600 redis-password
+   openssl rand -hex 32 | tr -d '\n' > redis-password && chmod 600 redis-password
    kubectl -n aramid-soldier create secret generic soldier-redis --from-file=password=redis-password
    ```
 
@@ -118,7 +119,10 @@ helm upgrade soldier biatec-repo/aramid-soldier --version 1.0.0 --verify --keyri
   --namespace aramid-soldier --reset-then-reuse-values --set image.digest=sha256:<digest>
 ```
 
-Name the chart version you run (`helm list -n aramid-soldier` shows it); move to a newer chart version on purpose, after reading its changes. `--reset-then-reuse-values` keeps your values and takes the defaults of the chart version for anything you did not set (`--reuse-values` would drop new defaults). The old soldier stops before the new one starts. To roll back, set the previous digest. A change of a Secret is picked up on the next start: `kubectl -n aramid-soldier rollout restart statefulset/soldier-aramid-soldier`.
+Name the chart version you run (`helm list -n aramid-soldier` shows it); move to a newer chart version on purpose, after reading its changes. `--reset-then-reuse-values` keeps your values and takes the defaults of the chart version for anything you did not set (`--reuse-values` would drop new defaults). The old soldier stops before the new one starts. To roll back, set the previous digest. If the new soldier never became ready (it
+fails its start), Kubernetes keeps that pod after the rollback: delete it once, without `--force`, so the StatefulSet starts the
+previous version (`kubectl -n aramid-soldier delete pod soldier-aramid-soldier-0`; the same for `-redis-0` after a failed Redis
+change). A change of a Secret is picked up on the next start: `kubectl -n aramid-soldier rollout restart statefulset/soldier-aramid-soldier`.
 
 ## Kill switch
 
@@ -239,7 +243,7 @@ A key rotation of a soldier is a configuration change (`previousSoldierAccount` 
 
 ### Network policy
 
-| Name                          | Description                                                                                                                                                                         | Value  |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `networkPolicy.enabled`       | Create NetworkPolicies: no inbound traffic to the soldier, Redis reachable from the soldier pod only. Needs a network plugin that enforces them                                     | `true` |
-| `networkPolicy.soldierEgress` | Egress rules of the soldier (list of NetworkPolicyEgressRule). Empty: all egress is allowed (the soldier calls algod, indexer, RPC and IPFS endpoints that the chart does not know) | `[]`   |
+| Name                          | Description                                                                                                                                                                                                                                                       | Value  |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| `networkPolicy.enabled`       | Create NetworkPolicies: no inbound traffic to the soldier, Redis reachable from the soldier pod only. Needs a network plugin that enforces them                                                                                                                   | `true` |
+| `networkPolicy.soldierEgress` | Egress rules of the soldier (list of NetworkPolicyEgressRule). Empty: all egress is allowed (the soldier calls algod, indexer, RPC and IPFS endpoints that the chart does not know). With rules, the chart adds DNS (port 53) and the Redis of the release itself | `[]`   |
