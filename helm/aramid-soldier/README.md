@@ -4,16 +4,17 @@ Runs one soldier of the [Aramid bridge](https://github.com/AramidFinance/aramid-
 
 Check out the source at [AlgorandNodes github repository](https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-soldier). The soldier itself is documented in [projects/soldier-app](https://github.com/AramidFinance/aramid-bridge/tree/main/projects/soldier-app) of the bridge repository: its `README.md` ("Run a soldier") describes the files of `env/`, the secure storage and the provider rules.
 
-**The soldier pod holds the soldier's private keys.** One release of this chart is one soldier. Never run two releases with the same keys, for example a stage and a production soldier with one key: two soldiers on one key sign and send everything twice. The chart runs exactly one replica and upgrades with the `Recreate` strategy, so the old pod has stopped before the new one starts.
+**The soldier pod holds the soldier's private keys.** One release of this chart is one soldier. Never run two releases with the same keys, for example a stage and a production soldier with one key: two soldiers on one key sign and send everything twice. The chart runs the soldier as a StatefulSet of one replica: Kubernetes starts the new pod only after the old one is gone, also when its node stops answering (it does not replace the pod of an unreachable node until the pod is confirmed deleted). Never force-delete the soldier pod (`kubectl delete pod --force`) while its node may still run it.
 
 ## What the chart creates
 
 | Object | Purpose |
 |---|---|
-| Deployment `<release>-aramid-soldier` | the soldier: one replica, non-root (uid 1000), read-only root file system, no capabilities, no service account token; ready once it wrote its ready file |
+| StatefulSet `<release>-aramid-soldier` (pod `<release>-aramid-soldier-0`) and its headless Service | the soldier: one replica, non-root (uid 1000), read-only root file system, no capabilities, no service account token; ready once it wrote its ready file |
 | PersistentVolumeClaim `<release>-aramid-soldier-state` | the baseline of the public configuration (the last configuration the soldier applied). Kept on `helm uninstall` |
-| Deployment, Service and PersistentVolumeClaim `<release>-aramid-soldier-redis` | Redis 8 with a password and AOF persistence (`redis.enabled`). The claim is kept on `helm uninstall` |
+| StatefulSet, Service and PersistentVolumeClaim `<release>-aramid-soldier-redis` | Redis 8 with a password and AOF persistence (`redis.enabled`). The claim is kept on `helm uninstall` |
 | NetworkPolicies | nothing may connect to the soldier; Redis accepts the soldier of this release only (`networkPolicy.enabled`) |
+| Deployment `<release>-aramid-soldier-kill-switch` | only with `killSwitchPod.enabled`, for an incident: see "Kill switch" |
 
 The chart creates no Secret. You create them, so no key or password ever passes through a values file or the Helm release history.
 
@@ -63,9 +64,16 @@ Anyone who can read Secrets in the namespace, `exec` into the soldier pod or cre
 
 ## Install
 
+The chart is signed. Its published versions never change; every change of the chart is a new version. Install a version by number and verify its signature against the key of this repository (fingerprint `E6D15A976F5B000A8497C2CE59728E6A5703F520`):
+
 ```bash
 helm repo add biatec-repo https://scholtz.github.io/AlgorandNodes/helm/
 helm repo update
+
+# the public key as a keyring helm reads; check the fingerprint it prints
+curl -fsSL https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc -o biatec-helm.asc
+gpg --show-keys --with-fingerprint biatec-helm.asc
+gpg --dearmor < biatec-helm.asc > biatec-helm.gpg
 
 cat > aramid-soldier-values.yaml <<'EOF'
 image:
@@ -84,16 +92,16 @@ state:
 EOF
 
 # review what will be created
-helm template soldier biatec-repo/aramid-soldier --namespace aramid-soldier --values aramid-soldier-values.yaml
-helm install soldier biatec-repo/aramid-soldier --namespace aramid-soldier --values aramid-soldier-values.yaml
+helm template soldier biatec-repo/aramid-soldier --version 1.0.0 --namespace aramid-soldier --values aramid-soldier-values.yaml
+helm install soldier biatec-repo/aramid-soldier --version 1.0.0 --verify --keyring biatec-helm.gpg \
+  --namespace aramid-soldier --values aramid-soldier-values.yaml
 ```
 
 Check it:
 
 ```bash
 kubectl -n aramid-soldier get pods                       # soldier READY 1/1 once it has started
-kubectl -n aramid-soldier logs deploy/soldier-aramid-soldier --tail 100
-kubectl -n aramid-soldier exec deploy/soldier-aramid-soldier -- pnpm --silent tsx cicd/killSwitch.ts status
+kubectl -n aramid-soldier logs soldier-aramid-soldier-0 -c soldier --tail 100
 ```
 
 The soldier logs never contain a key, but library errors can quote an RPC url with its API key: treat the logs as confidential. Run the read-only `cicd/smokeTest.ts` of the soldier app (from a checkout, with the same configuration) to check the installation against the real networks.
@@ -106,11 +114,37 @@ The soldier image is chosen by digest only (`image.digest`); the chart refuses a
 # the digest the release tag points to
 docker buildx imagetools inspect scholtz2/aramid-soldier-app:release-<date>-<run>
 
-helm upgrade soldier biatec-repo/aramid-soldier --namespace aramid-soldier --reuse-values \
-  --set image.digest=sha256:<digest>
+helm upgrade soldier biatec-repo/aramid-soldier --version 1.0.0 --verify --keyring biatec-helm.gpg \
+  --namespace aramid-soldier --reset-then-reuse-values --set image.digest=sha256:<digest>
 ```
 
-The old soldier stops before the new one starts (`Recreate`). To roll back, set the previous digest. A change of a Secret is picked up on the next start: `kubectl -n aramid-soldier rollout restart deploy/soldier-aramid-soldier`.
+Name the chart version you run (`helm list -n aramid-soldier` shows it); move to a newer chart version on purpose, after reading its changes. `--reset-then-reuse-values` keeps your values and takes the defaults of the chart version for anything you did not set (`--reuse-values` would drop new defaults). The old soldier stops before the new one starts. To roll back, set the previous digest. A change of a Secret is picked up on the next start: `kubectl -n aramid-soldier rollout restart statefulset/soldier-aramid-soldier`.
+
+## Kill switch
+
+The kill switch (`projects/soldier-app/docs/kill-switch.md` of the bridge repository) is run inside the soldier pod, with the soldier's own configuration and key. The command writes its log files below its working directory, so run it from a directory of its own in `/tmp`, away from the soldier's logs:
+
+```bash
+ks() { kubectl -n aramid-soldier exec soldier-aramid-soldier-0 -c soldier -- sh -c 'mkdir -p /tmp/kill-switch-cli && cd /tmp/kill-switch-cli &&
+  exec env consoleLogLevel=fatal /usr/src/app/node_modules/.bin/tsx /usr/src/app/cicd/killSwitch.ts "$@"' ks "$@"; }
+
+ks status
+ks freeze --reason "<what happened>"
+```
+
+The arguments of `freeze`, `vote-unfreeze` and the other commands are in `kill-switch.md`.
+
+If the soldier pod cannot run (it fails its start, its node is gone), switch on the kill switch pod, which has the soldier's image, configuration and key but runs no soldier, and run the command there:
+
+```bash
+helm upgrade soldier biatec-repo/aramid-soldier --version 1.0.0 --verify --keyring biatec-helm.gpg \
+  --namespace aramid-soldier --reset-then-reuse-values --set killSwitchPod.enabled=true
+ks() { kubectl -n aramid-soldier exec deploy/soldier-aramid-soldier-kill-switch -- sh -c 'mkdir -p /tmp/kill-switch-cli && cd /tmp/kill-switch-cli &&
+  exec env consoleLogLevel=fatal /usr/src/app/node_modules/.bin/tsx /usr/src/app/cicd/killSwitch.ts "$@"' ks "$@"; }
+ks freeze --reason "<what happened>"
+```
+
+Switch it off again (`--set killSwitchPod.enabled=false`) once the incident is over: it is one more pod that holds the key.
 
 ## Redis
 
@@ -122,7 +156,7 @@ The soldier does not start without Redis, and it neither signs nor submits while
 
 ## Key rotation
 
-A key rotation of a soldier is a configuration change (`previousSoldierAccount` in the secure storage, a new soldier set in the public configuration) followed by a rekey of the bridge escrow; the procedure is `projects/soldier-app/docs/key-rotation.md` of the bridge repository. With this chart: update the `soldier-env` Secret (or `data.json` in it) and restart the deployment.
+A key rotation of a soldier is a configuration change (`previousSoldierAccount` in the secure storage, a new soldier set in the public configuration) followed by a rekey of the bridge escrow; the procedure is `projects/soldier-app/docs/key-rotation.md` of the bridge repository. With this chart: update the `soldier-env` Secret (or `data.json` in it) and restart the soldier (`kubectl -n aramid-soldier rollout restart statefulset/soldier-aramid-soldier`).
 
 ## Parameters
 
@@ -196,6 +230,12 @@ A key rotation of a soldier is a configuration change (`previousSoldierAccount` 
 | `redis.resources.requests.cpu`       | CPU request of Redis                                                                                                                                                | `100m`                                                                    |
 | `redis.resources.requests.memory`    | Memory request of Redis                                                                                                                                             | `256Mi`                                                                   |
 | `redis.resources.limits.memory`      | Memory limit of Redis                                                                                                                                               | `1Gi`                                                                     |
+
+### Kill switch pod
+
+| Name                    | Description                                                                                                                                                                                                                    | Value   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| `killSwitchPod.enabled` | Run a pod with the soldier's image, configuration and key that runs no soldier, for `cicd/killSwitch.ts freeze` while the soldier pod cannot run (README.md, "Kill switch"). Off by default: switch it on for an incident only | `false` |
 
 ### Network policy
 

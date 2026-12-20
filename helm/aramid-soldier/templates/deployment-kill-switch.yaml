@@ -1,0 +1,91 @@
+{{- if .Values.killSwitchPod.enabled }}
+{{- $fullname := include "aramid-soldier.fullname" . -}}
+# For an incident in which the soldier pod cannot run (it fails its start, its node is gone): a pod with the soldier's
+# image, configuration and key that runs no soldier, only waits, so that `cicd/killSwitch.ts freeze` can be run in it
+# (README.md, "Kill switch"). A Deployment, so that `helm upgrade` can change it; two of them for a moment during a
+# rollout do no harm, they sign nothing by themselves. It has no state volume: the freeze is sent without the soldier's
+# baseline. Switch it off again after the incident: it is one more pod that holds the key.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-kill-switch
+  labels:
+    {{- include "aramid-soldier.labels" . | nindent 4 }}
+    app.kubernetes.io/component: kill-switch
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "aramid-soldier.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: kill-switch
+  template:
+    metadata:
+      labels:
+        {{- include "aramid-soldier.labels" . | nindent 8 }}
+        app.kubernetes.io/component: kill-switch
+    spec:
+      serviceAccountName: {{ $fullname }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kill-switch
+          image: {{ include "aramid-soldier.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["sleep", "infinity"]
+          workingDir: /tmp
+          env:
+            - name: HOME
+              value: /tmp
+            {{- if .Values.secureConfigKey.existingSecret }}
+            - name: SECURE_CONFIG_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secureConfigKey.existingSecret }}
+                  key: {{ .Values.secureConfigKey.key | default "SECURE_CONFIG_KEY" }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          securityContext:
+            {{- include "aramid-soldier.containerSecurityContext" . | nindent 12 }}
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "256Mi"
+            limits:
+              memory: "1Gi"
+          volumeMounts:
+            - name: env
+              mountPath: /usr/src/app/env
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: env
+          secret:
+            secretName: {{ include "aramid-soldier.configSecret" . }}
+            defaultMode: 0440
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

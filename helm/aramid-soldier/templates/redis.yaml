@@ -1,17 +1,20 @@
 {{- if .Values.redis.enabled }}
 {{- $fullname := include "aramid-soldier.fullname" . -}}
+# One Redis on its volume, never two (a StatefulSet does not start a replacement while the old pod may still run;
+# two Redis servers on one data directory, possible with a ReadWriteMany class, would corrupt it)
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: {{ $fullname }}-redis
   labels:
     {{- include "aramid-soldier.labels" . | nindent 4 }}
     app.kubernetes.io/component: redis
 spec:
-  # one Redis on a ReadWriteOnce volume: stop the old pod before the new one starts
+  serviceName: {{ $fullname }}-redis
   replicas: 1
-  strategy:
-    type: Recreate
+  podManagementPolicy: OrderedReady
+  updateStrategy:
+    type: RollingUpdate
   selector:
     matchLabels:
       {{- include "aramid-soldier.redisSelector" . | nindent 6 }}

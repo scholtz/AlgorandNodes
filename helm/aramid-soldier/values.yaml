@@ -2,8 +2,9 @@
 #
 # One release of this chart is one soldier: one pod that holds the soldier's keys. Never run two
 # releases with the same soldier keys (for example a stage and a production release of one soldier):
-# two soldiers on one key sign and send twice. The chart runs exactly one replica and replaces it
-# with the Recreate strategy, so an upgrade never runs the old and the new pod side by side.
+# two soldiers on one key sign and send twice. The chart runs the soldier as a StatefulSet of one
+# pod: an upgrade stops the old pod before the new one starts, and a pod on an unreachable node is
+# replaced only once it is confirmed gone. Never force-delete the soldier pod while its node may run.
 #
 # No secret goes into this file. The soldier configuration (env/*.json), the key of an encrypted
 # secure storage and the Redis password are read from Kubernetes Secrets that you create yourself
@@ -133,6 +134,11 @@ redis:
     limits:
       ## @param redis.resources.limits.memory Memory limit of Redis
       memory: "1Gi"
+
+## @section Kill switch pod
+killSwitchPod:
+  ## @param killSwitchPod.enabled Run a pod with the soldier's image, configuration and key that runs no soldier, for `cicd/killSwitch.ts freeze` while the soldier pod cannot run (README.md, "Kill switch"). Off by default: switch it on for an incident only
+  enabled: false
 
 ## @section Network policy
 networkPolicy:

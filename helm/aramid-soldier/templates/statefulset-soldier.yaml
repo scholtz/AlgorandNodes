@@ -1,17 +1,33 @@
 {{- $fullname := include "aramid-soldier.fullname" . -}}
-apiVersion: apps/v1
-kind: Deployment
+# One soldier key, one pod. A StatefulSet, not a Deployment: it never starts a replacement while the old pod may still
+# run (an upgrade deletes the old pod first; when its node is unreachable, the replacement waits until the pod is
+# confirmed gone). A Deployment would start a second soldier on the same key after a node partition.
+apiVersion: v1
+kind: Service
 metadata:
   name: {{ $fullname }}
   labels:
     {{- include "aramid-soldier.labels" . | nindent 4 }}
     app.kubernetes.io/component: soldier
 spec:
-  # one soldier key, one pod: never more than one replica, and Recreate so that an upgrade stops the
-  # old pod before the new one starts (a rolling update would run two soldiers on the same key)
+  # headless, no ports: the identity of the StatefulSet only; nothing connects to the soldier
+  clusterIP: None
+  selector:
+    {{- include "aramid-soldier.soldierSelector" . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "aramid-soldier.labels" . | nindent 4 }}
+    app.kubernetes.io/component: soldier
+spec:
+  serviceName: {{ $fullname }}
   replicas: 1
-  strategy:
-    type: Recreate
+  podManagementPolicy: OrderedReady
+  updateStrategy:
+    type: RollingUpdate
   selector:
     matchLabels:
       {{- include "aramid-soldier.soldierSelector" . | nindent 6 }}

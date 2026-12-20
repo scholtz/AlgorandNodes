@@ -85,6 +85,8 @@ publish() {
     mkdir -p "$tmp/add"
 
     local added="" name version pkg reason
+    # charts whose published versions are never recreated (they change only with a new version)
+    local immutableCharts="aramid-soldier"
     for chartFile in "$repoDir"/helm/*/Chart.yaml; do
         chartDir=$(dirname "$chartFile")
         name=$(awk '/^name:/{print $2}' "$chartFile")
@@ -105,6 +107,16 @@ publish() {
                 reason="chart sources changed"
             else
                 continue
+            fi
+            # the soldier chart defines the pod that holds a soldier's keys, and operators pin its version: a published
+            # version never changes (AGENTS.md, "Chart version rule"); a change needs a new version
+            if [[ " $immutableCharts " == *" $name "* ]]; then
+                if [[ "$reason" == "requested" ]]; then
+                    echo "$pkg is not recreated: published versions of $name are immutable"
+                    continue
+                fi
+                echo "::error::$name: the sources differ from the published $pkg; published versions of $name are immutable, raise its version" >&2
+                exit 1
             fi
             helm package "$chartDir" -d "$tmp/add" "${signArgs[@]}" > /dev/null
             if [ ${#signArgs[@]} -gt 0 ]; then

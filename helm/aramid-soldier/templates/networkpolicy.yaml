@@ -20,9 +20,27 @@ spec:
   policyTypes: ["Ingress"]
   ingress: []
   {{- end }}
+{{- if .Values.killSwitchPod.enabled }}
+---
+# the kill switch pod serves nothing either
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "aramid-soldier.fullname" . }}-kill-switch
+  labels:
+    {{- include "aramid-soldier.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "aramid-soldier.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: kill-switch
+  policyTypes: ["Ingress"]
+  ingress: []
+{{- end }}
 {{- if .Values.redis.enabled }}
 ---
-# Redis holds trusted state: reachable from this release's soldier only
+# Redis holds trusted state: reachable from this release's soldier (and its kill switch pod) only
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -39,6 +57,13 @@ spec:
         - podSelector:
             matchLabels:
               {{- include "aramid-soldier.soldierSelector" . | nindent 14 }}
+        {{- if .Values.killSwitchPod.enabled }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ include "aramid-soldier.name" . }}
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/component: kill-switch
+        {{- end }}
       ports:
         - port: 6379
           protocol: TCP

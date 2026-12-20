@@ -7,7 +7,8 @@ type: application
 # Unlike the node and indexer charts, this chart does not follow the algod or indexer version: the
 # soldier is the Aramid bridge application (https://github.com/AramidFinance/aramid-bridge), and its
 # image is always chosen by digest in the values (image.digest). The chart has its own version, which
-# neither release script touches (AGENTS.md, "Chart version rule"). appVersion is the version of the
+# neither release script touches, and a published version never changes: every change raises it
+# (AGENTS.md, "Chart version rule"; helm/publish.sh refuses to recreate it). appVersion is the version of the
 # contract between the chart and the image (files in env/, READY_FILE, PUBLIC_CONFIGURATION_STATE),
 # not an image tag.
 version: 1.0.0

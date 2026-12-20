@@ -290,6 +290,16 @@
                 }
             }
         },
+        "killSwitchPod": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "description": "Run a pod with the soldier's image, configuration and key that runs no soldier, for `cicd/killSwitch.ts freeze` while the soldier pod cannot run (README.md, \"Kill switch\"). Off by default: switch it on for an incident only",
+                    "default": false
+                }
+            }
+        },
         "networkPolicy": {
             "type": "object",
             "properties": {
