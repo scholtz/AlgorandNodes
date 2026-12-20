@@ -92,8 +92,8 @@ logs:
   existingClaim: ""
   ## @param logs.storageClassName Storage class of the created claim (empty: the default class of the cluster)
   storageClassName: ""
-  ## @param logs.size Size of the created claim, or the size limit of the emptyDir
-  size: "5Gi"
+  ## @param logs.size Size of the created claim, or the size limit of the emptyDir (the soldier keeps its debug log 31 days, its error and info logs 14 days, files of up to 100 MB: an emptyDir over the limit evicts the pod, a full claim stops the log files)
+  size: "20Gi"
 
 ## @section Redis
 ## The soldier does not start without Redis, and Redis holds trusted state (payloads, processed
@@ -124,6 +124,8 @@ redis:
     storageClassName: ""
     ## @param redis.persistence.size Size of the created claim
     size: "5Gi"
+  ## @param redis.maxmemory Memory Redis may use for data (`maxmemory`, policy `noeviction`: when full, Redis refuses writes and the soldier signs nothing, nothing is evicted). Keep it below the memory limit
+  maxmemory: "800mb"
   ## Resources of the Redis container
   resources:
     requests:
@@ -139,6 +141,12 @@ redis:
 killSwitchPod:
   ## @param killSwitchPod.enabled Run a pod with the soldier's image, configuration and key that runs no soldier, for `cicd/killSwitch.ts freeze` while the soldier pod cannot run (README.md, "Kill switch"). Off by default: switch it on for an incident only
   enabled: false
+  ## @param killSwitchPod.nodeSelector Node selector of the kill switch pod (empty: the soldier's `nodeSelector`). Set it when the soldier is pinned to a node that is gone
+  nodeSelector: {}
+  ## @param killSwitchPod.tolerations Tolerations of the kill switch pod (empty: the soldier's `tolerations`)
+  tolerations: []
+  ## @param killSwitchPod.affinity Affinity of the kill switch pod (empty: the soldier's `affinity`)
+  affinity: {}
 
 ## @section Network policy
 networkPolicy:

@@ -84,15 +84,16 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: 1Gi
-      {{- with .Values.nodeSelector }}
+      {{- /* its own scheduling, for a soldier pinned to a node that is gone; empty: the soldier's */}}
+      {{- with (.Values.killSwitchPod.nodeSelector | default .Values.nodeSelector) }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.tolerations }}
+      {{- with (.Values.killSwitchPod.tolerations | default .Values.tolerations) }}
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.affinity }}
+      {{- with (.Values.killSwitchPod.affinity | default .Values.affinity) }}
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}

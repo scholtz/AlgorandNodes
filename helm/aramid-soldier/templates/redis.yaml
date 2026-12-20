@@ -41,7 +41,8 @@ spec:
           image: {{ include "aramid-soldier.redisImage" . }}
           imagePullPolicy: {{ .Values.redis.image.pullPolicy }}
           # the configuration is passed on stdin, so the password is neither in a file of the volume
-          # nor on the command line; AOF (fsync every second) next to the RDB snapshots. A trailing newline of the
+          # nor on the command line; AOF with an fsync of every write (the record of what the soldier signed must survive a
+          # crash), next to the RDB snapshots; when full, writes are refused, never evicted. A trailing newline of the
           # Secret (a file written by `openssl rand -hex 32 > file`) is dropped; a password with other whitespace is refused.
           command:
             - /bin/sh
@@ -54,7 +55,9 @@ spec:
               exec redis-server - <<EOF
               requirepass ${REDIS_PASSWORD}
               appendonly yes
-              appendfsync everysec
+              appendfsync always
+              maxmemory {{ .Values.redis.maxmemory | default "800mb" }}
+              maxmemory-policy noeviction
               dir /data
               EOF
           env:

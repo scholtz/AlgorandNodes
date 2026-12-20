@@ -165,6 +165,18 @@ if ! grep -q 'readOnlyRootFilesystem: true' <<< "$out" || grep -q 'readOnlyRootF
     echo "::error::aramid-soldier: every container must be read-only without a service account token, and the chart must create no Secret"
     exit 1
 fi
+# the kill switch pod is scheduled like the soldier unless it has its own scheduling
+out=$(helm template test aramid-soldier "${soldier[@]}" --set killSwitchPod.enabled=true --set nodeSelector.pool=soldier \
+    --set killSwitchPod.nodeSelector.pool=other)
+if [ "$(grep -c 'pool: soldier' <<< "$out")" != 2 ] || [ "$(grep -c 'pool: other' <<< "$out")" != 1 ]; then
+    echo "::error::aramid-soldier: killSwitchPod.nodeSelector must replace the soldier's nodeSelector for the kill switch pod only"
+    exit 1
+fi
+out=$(helm template test aramid-soldier "${soldier[@]}" --set killSwitchPod.enabled=true --set nodeSelector.pool=soldier)
+if [ "$(grep -c 'pool: soldier' <<< "$out")" != 3 ]; then
+    echo "::error::aramid-soldier: without killSwitchPod.nodeSelector the kill switch pod takes the soldier's"
+    exit 1
+fi
 # egress rules keep DNS and the release's Redis reachable
 out=$(helm template test aramid-soldier "${soldier[@]}" --set 'networkPolicy.soldierEgress[0].ports[0].port=443')
 if ! grep -q 'port: 53' <<< "$out" || ! grep -q 'port: 6379' <<< "$(sed -n '/^  name: test-aramid-soldier$/,/^---/p' <<< "$out")"; then

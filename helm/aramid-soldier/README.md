@@ -148,6 +148,8 @@ ks() { kubectl -n aramid-soldier exec deploy/soldier-aramid-soldier-kill-switch 
 ks freeze --reason "<what happened>"
 ```
 
+It is scheduled like the soldier (`nodeSelector`, `tolerations`, `affinity`). If the soldier is pinned to a node that is gone, give the
+kill switch pod a node of its own with `killSwitchPod.nodeSelector` / `tolerations` / `affinity`, still a node you trust with the key.
 Switch it off again (`--set killSwitchPod.enabled=false`) once the incident is over: it is one more pod that holds the key.
 
 ## Redis
@@ -156,7 +158,7 @@ The soldier does not start without Redis, and it neither signs nor submits while
 
 - keep `redis.persistence` on a storage class that retains its volumes, and back the volume up;
 - never expose Redis outside the namespace (the chart creates a ClusterIP Service and a NetworkPolicy that admits the soldier only);
-- with `redis.enabled=false`, run your own Redis with a password and AOF persistence, and point `redis.json` to it.
+- with `redis.enabled=false`, run your own Redis with a password, AOF persistence with `appendfsync always`, `maxmemory-policy noeviction`, and point `redis.json` to it.
 
 ## Key rotation
 
@@ -210,36 +212,40 @@ A key rotation of a soldier is a configuration change (`previousSoldierAccount` 
 
 ### Logs
 
-| Name                    | Description                                                                                                                    | Value   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------- |
-| `logs.persistence`      | Keep the log files (`logs/`) on a PersistentVolumeClaim; false: an emptyDir (the container log stays in Kubernetes either way) | `false` |
-| `logs.existingClaim`    | Use this PersistentVolumeClaim for the logs instead of creating one                                                            | `""`    |
-| `logs.storageClassName` | Storage class of the created claim (empty: the default class of the cluster)                                                   | `""`    |
-| `logs.size`             | Size of the created claim, or the size limit of the emptyDir                                                                   | `5Gi`   |
+| Name                    | Description                                                                                                                                                                                                                                 | Value   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `logs.persistence`      | Keep the log files (`logs/`) on a PersistentVolumeClaim; false: an emptyDir (the container log stays in Kubernetes either way)                                                                                                              | `false` |
+| `logs.existingClaim`    | Use this PersistentVolumeClaim for the logs instead of creating one                                                                                                                                                                         | `""`    |
+| `logs.storageClassName` | Storage class of the created claim (empty: the default class of the cluster)                                                                                                                                                                | `""`    |
+| `logs.size`             | Size of the created claim, or the size limit of the emptyDir (the soldier keeps its debug log 31 days, its error and info logs 14 days, files of up to 100 MB: an emptyDir over the limit evicts the pod, a full claim stops the log files) | `20Gi`  |
 
 ### Redis
 
-| Name                                 | Description                                                                                                                                                         | Value                                                                     |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `redis.enabled`                      | Run a Redis next to the soldier (false: use your own and point `env/redis.json` to it)                                                                              | `true`                                                                    |
-| `redis.image.repository`             | Redis image repository                                                                                                                                              | `redis`                                                                   |
-| `redis.image.tag`                    | Redis image tag                                                                                                                                                     | `8.12.2-alpine`                                                           |
-| `redis.image.digest`                 | Redis image digest (pins the tag)                                                                                                                                   | `sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2` |
-| `redis.image.pullPolicy`             | Redis image pull policy                                                                                                                                             | `IfNotPresent`                                                            |
-| `redis.auth.existingSecret`          | Secret that holds the Redis password. Required when redis.enabled. Use a hex password (`openssl rand -hex 32`): it is written into the Redis configuration as it is | `""`                                                                      |
-| `redis.auth.key`                     | Key of the password in that Secret                                                                                                                                  | `password`                                                                |
-| `redis.persistence.existingClaim`    | Use this PersistentVolumeClaim for `/data` instead of creating one                                                                                                  | `""`                                                                      |
-| `redis.persistence.storageClassName` | Storage class of the created claim (empty: the default class of the cluster)                                                                                        | `""`                                                                      |
-| `redis.persistence.size`             | Size of the created claim                                                                                                                                           | `5Gi`                                                                     |
-| `redis.resources.requests.cpu`       | CPU request of Redis                                                                                                                                                | `100m`                                                                    |
-| `redis.resources.requests.memory`    | Memory request of Redis                                                                                                                                             | `256Mi`                                                                   |
-| `redis.resources.limits.memory`      | Memory limit of Redis                                                                                                                                               | `1Gi`                                                                     |
+| Name                                 | Description                                                                                                                                                                         | Value                                                                     |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `redis.enabled`                      | Run a Redis next to the soldier (false: use your own and point `env/redis.json` to it)                                                                                              | `true`                                                                    |
+| `redis.image.repository`             | Redis image repository                                                                                                                                                              | `redis`                                                                   |
+| `redis.image.tag`                    | Redis image tag                                                                                                                                                                     | `8.12.2-alpine`                                                           |
+| `redis.image.digest`                 | Redis image digest (pins the tag)                                                                                                                                                   | `sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2` |
+| `redis.image.pullPolicy`             | Redis image pull policy                                                                                                                                                             | `IfNotPresent`                                                            |
+| `redis.auth.existingSecret`          | Secret that holds the Redis password. Required when redis.enabled. Use a hex password (`openssl rand -hex 32`): it is written into the Redis configuration as it is                 | `""`                                                                      |
+| `redis.auth.key`                     | Key of the password in that Secret                                                                                                                                                  | `password`                                                                |
+| `redis.persistence.existingClaim`    | Use this PersistentVolumeClaim for `/data` instead of creating one                                                                                                                  | `""`                                                                      |
+| `redis.persistence.storageClassName` | Storage class of the created claim (empty: the default class of the cluster)                                                                                                        | `""`                                                                      |
+| `redis.persistence.size`             | Size of the created claim                                                                                                                                                           | `5Gi`                                                                     |
+| `redis.maxmemory`                    | Memory Redis may use for data (`maxmemory`, policy `noeviction`: when full, Redis refuses writes and the soldier signs nothing, nothing is evicted). Keep it below the memory limit | `800mb`                                                                   |
+| `redis.resources.requests.cpu`       | CPU request of Redis                                                                                                                                                                | `100m`                                                                    |
+| `redis.resources.requests.memory`    | Memory request of Redis                                                                                                                                                             | `256Mi`                                                                   |
+| `redis.resources.limits.memory`      | Memory limit of Redis                                                                                                                                                               | `1Gi`                                                                     |
 
 ### Kill switch pod
 
-| Name                    | Description                                                                                                                                                                                                                    | Value   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
-| `killSwitchPod.enabled` | Run a pod with the soldier's image, configuration and key that runs no soldier, for `cicd/killSwitch.ts freeze` while the soldier pod cannot run (README.md, "Kill switch"). Off by default: switch it on for an incident only | `false` |
+| Name                         | Description                                                                                                                                                                                                                    | Value   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| `killSwitchPod.enabled`      | Run a pod with the soldier's image, configuration and key that runs no soldier, for `cicd/killSwitch.ts freeze` while the soldier pod cannot run (README.md, "Kill switch"). Off by default: switch it on for an incident only | `false` |
+| `killSwitchPod.nodeSelector` | Node selector of the kill switch pod (empty: the soldier's `nodeSelector`). Set it when the soldier is pinned to a node that is gone                                                                                           | `{}`    |
+| `killSwitchPod.tolerations`  | Tolerations of the kill switch pod (empty: the soldier's `tolerations`)                                                                                                                                                        | `[]`    |
+| `killSwitchPod.affinity`     | Affinity of the kill switch pod (empty: the soldier's `affinity`)                                                                                                                                                              | `{}`    |
 
 ### Network policy
 
