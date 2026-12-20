@@ -85,6 +85,10 @@ publish() {
     mkdir -p "$tmp/add"
 
     local added="" name version pkg reason
+    # charts whose published versions are never recreated (they change only with a new version)
+    local immutableCharts="aramid-soldier"
+    # a changed published version of such a chart fails the run, after the other charts were published
+    local failed=0
     for chartFile in "$repoDir"/helm/*/Chart.yaml; do
         chartDir=$(dirname "$chartFile")
         name=$(awk '/^name:/{print $2}' "$chartFile")
@@ -99,6 +103,19 @@ publish() {
             tar -xzf "$work/helm/$pkg" -C "$tmp/old"
             # Chart.yaml is rewritten by helm when packaging, so it is not compared;
             # line endings are ignored because older packages were built on Windows
+            # the soldier chart defines the pod that holds a soldier's keys, and operators pin its version: a published
+            # version never changes (AGENTS.md, "Chart version rule"); its sources and its chart metadata are always
+            # compared, also when a republish is requested, and a change needs a new version
+            if [[ " $immutableCharts " == *" $name "* ]]; then
+                if ! diff -r -q --strip-trailing-cr -x Chart.yaml "$tmp/old/$name" "$tmp/new/$name" \
+                    || ! diff -q <(helm show chart "$work/helm/$pkg") <(helm show chart "$tmp/new/$pkg") > /dev/null; then
+                    echo "::error::$name: the sources differ from the published $pkg; published versions of $name are immutable, raise its version" >&2
+                    failed=1
+                elif [[ " $republish " == *" $name "* || "$republish" == "all" ]]; then
+                    echo "$pkg is not recreated: published versions of $name are immutable"
+                fi
+                continue
+            fi
             if [[ " $republish " == *" $name "* || "$republish" == "all" ]]; then
                 reason="requested"
             elif ! diff -r -q --strip-trailing-cr -x Chart.yaml "$tmp/old/$name" "$tmp/new/$name"; then
@@ -142,11 +159,11 @@ publish() {
     git -C "$work" add -A helm
     if git -C "$work" diff --cached --quiet; then
         echo "helm repository is up to date, nothing to publish"
-        return 0
+        return $failed
     fi
     if [ $push -eq 0 ]; then
         echo "not publishing (--no-push):${added:- metadata only}"
-        return 0
+        return $failed
     fi
     git -C "$work" commit -q -m "publish${added:- repository metadata}"
     git -C "$work" push -q origin "HEAD:refs/heads/$branch" || return 3
@@ -154,6 +171,7 @@ publish() {
     if [ "${GITHUB_STEP_SUMMARY:-}" != "" ]; then
         echo "Published helm charts:${added:- repository metadata only}" >> "$GITHUB_STEP_SUMMARY"
     fi
+    return $failed
 }
 
 setup_signing

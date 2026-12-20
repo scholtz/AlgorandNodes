@@ -1,0 +1,126 @@
+{{- if .Values.redis.enabled }}
+{{- $fullname := include "aramid-soldier.fullname" . -}}
+# One Redis on its volume, never two (a StatefulSet does not start a replacement while the old pod may still run;
+# two Redis servers on one data directory, possible with a ReadWriteMany class, would corrupt it)
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $fullname }}-redis
+  labels:
+    {{- include "aramid-soldier.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  serviceName: {{ $fullname }}-redis
+  replicas: 1
+  podManagementPolicy: OrderedReady
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      {{- include "aramid-soldier.redisSelector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "aramid-soldier.labels" . | nindent 8 }}
+        app.kubernetes.io/component: redis
+    spec:
+      serviceAccountName: {{ $fullname }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        # user `redis` of the official alpine image
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: {{ include "aramid-soldier.redisImage" . }}
+          imagePullPolicy: {{ .Values.redis.image.pullPolicy }}
+          # the configuration is passed on stdin, so the password is neither in a file of the volume
+          # nor on the command line; AOF with an fsync of every write (the record of what the soldier signed must survive a
+          # crash), no RDB snapshots; when full, writes are refused, never evicted. A trailing newline of the
+          # Secret (a file written by `openssl rand -hex 32 > file`) is dropped; a password with other whitespace is refused.
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              REDIS_PASSWORD="$(printf '%s' "$REDIS_PASSWORD")"
+              case "$REDIS_PASSWORD" in
+                ""|*[[:space:]]*) echo "the Redis password is empty or contains whitespace (README.md, \"Secrets\")" >&2; exit 1 ;;
+              esac
+              exec redis-server - <<EOF
+              requirepass ${REDIS_PASSWORD}
+              appendonly yes
+              appendfsync always
+              maxmemory {{ .Values.redis.maxmemory | default "500mb" }}
+              maxmemory-policy noeviction
+              save ""
+              dir /data
+              EOF
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "aramid-soldier.redisSecret" . }}
+                  key: {{ .Values.redis.auth.key | default "password" }}
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            exec:
+              command: ["/bin/sh", "-c", "REDISCLI_AUTH=\"$(printf '%s' \"$REDIS_PASSWORD\")\" redis-cli ping | grep -q PONG"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              # alive while it loads its AOF after a restart (LOADING), so a large AOF is not restarted mid-load
+              command: ["/bin/sh", "-c", "REDISCLI_AUTH=\"$(printf '%s' \"$REDIS_PASSWORD\")\" redis-cli ping | grep -qE 'PONG|LOADING'"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 5
+          securityContext:
+            {{- include "aramid-soldier.containerSecurityContext" . | nindent 12 }}
+          {{- with .Values.redis.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "aramid-soldier.redisClaim" . }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-redis
+  labels:
+    {{- include "aramid-soldier.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "aramid-soldier.redisSelector" . | nindent 4 }}
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+{{- end }}

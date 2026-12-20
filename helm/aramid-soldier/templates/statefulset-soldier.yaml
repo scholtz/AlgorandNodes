@@ -1,0 +1,197 @@
+{{- $fullname := include "aramid-soldier.fullname" . -}}
+# One soldier key, one pod. A StatefulSet, not a Deployment: it never starts a replacement while the old pod may still
+# run (an upgrade deletes the old pod first; when its node is unreachable, the replacement waits until the pod is
+# confirmed gone). A Deployment would start a second soldier on the same key after a node partition.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "aramid-soldier.labels" . | nindent 4 }}
+    app.kubernetes.io/component: soldier
+spec:
+  # headless, no ports: the identity of the StatefulSet only; nothing connects to the soldier
+  clusterIP: None
+  selector:
+    {{- include "aramid-soldier.soldierSelector" . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "aramid-soldier.labels" . | nindent 4 }}
+    app.kubernetes.io/component: soldier
+spec:
+  serviceName: {{ $fullname }}
+  replicas: 1
+  podManagementPolicy: OrderedReady
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      {{- include "aramid-soldier.soldierSelector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "aramid-soldier.labels" . | nindent 8 }}
+        app.kubernetes.io/component: soldier
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ $fullname }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds | default 60 }}
+      securityContext:
+        # uid of the user `node` of the image; fsGroup makes the state and logs volumes writable
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        {{- if .Values.redis.enabled }}
+        # the soldier does not start without Redis (it exits, and is restarted): wait for the Redis of this
+        # release first, so a fresh install or a node restart does not count restarts
+        - name: wait-for-redis
+          image: {{ include "aramid-soldier.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - /bin/bash
+            - -c
+            - |
+              for i in $(seq 1 60); do
+                # each attempt bounded: dropped packets would otherwise wait for the kernel's TCP timeout
+                if timeout 3 bash -c 'exec 3<>/dev/tcp/{{ include "aramid-soldier.fullname" . }}-redis/6379' 2>/dev/null; then exit 0; fi
+                sleep 5
+              done
+              echo "Redis {{ include "aramid-soldier.fullname" . }}-redis:6379 is not reachable; the soldier starts anyway and retries" >&2
+              exit 0
+          securityContext:
+            {{- include "aramid-soldier.containerSecurityContext" . | nindent 12 }}
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "16Mi"
+            limits:
+              memory: "64Mi"
+        {{- end }}
+        # a baseline of the public configuration pinned in env/ is carried over to the state folder when
+        # that has none, never over an existing one (the soldier writes its baseline there); copied to a
+        # temporary file first, so a failed copy never leaves a truncated baseline
+        - name: carry-over-baseline
+          image: {{ include "aramid-soldier.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - /bin/bash
+            - -ec
+            - |
+              src=/usr/src/app/env/public-configuration.applied.json
+              dst=/usr/src/app/state/public-configuration.applied.json
+              if [[ -f "$src" && ! -f "$dst" ]]; then
+                # cat, not cp: the copy gets the file mode of a new file, not the read-only mode of the Secret
+                cat "$src" > "$dst.tmp"
+                mv -f "$dst.tmp" "$dst"
+                echo "carried the pinned baseline over to the state folder"
+              fi
+          securityContext:
+            {{- include "aramid-soldier.containerSecurityContext" . | nindent 12 }}
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "16Mi"
+            limits:
+              memory: "64Mi"
+          volumeMounts:
+            - name: env
+              mountPath: /usr/src/app/env
+              readOnly: true
+            - name: state
+              mountPath: /usr/src/app/state
+      containers:
+        - name: soldier
+          image: {{ include "aramid-soldier.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: HOME
+              value: /tmp
+            # the soldier writes this file once it has started (configuration loaded, watchers running)
+            - name: READY_FILE
+              value: /tmp/ready.txt
+            # the baseline of the public configuration (the last applied one): written by the soldier
+            - name: PUBLIC_CONFIGURATION_STATE
+              value: /usr/src/app/state/public-configuration.applied.json
+            - name: consoleLogLevel
+              value: {{ .Values.consoleLogLevel | default "info" | quote }}
+            {{- if .Values.secureConfigKey.existingSecret }}
+            - name: SECURE_CONFIG_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secureConfigKey.existingSecret }}
+                  key: {{ .Values.secureConfigKey.key | default "SECURE_CONFIG_KEY" }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          securityContext:
+            {{- include "aramid-soldier.containerSecurityContext" . | nindent 12 }}
+          readinessProbe:
+            exec:
+              command: ["test", "-f", "/tmp/ready.txt"]
+            initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds | default 10 }}
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds | default 10 }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: env
+              mountPath: /usr/src/app/env
+              readOnly: true
+            - name: state
+              mountPath: /usr/src/app/state
+            - name: logs
+              mountPath: /usr/src/app/logs
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: env
+          secret:
+            secretName: {{ include "aramid-soldier.configSecret" . }}
+            # readable by the group of the soldier (fsGroup) only
+            defaultMode: 0440
+        - name: state
+          persistentVolumeClaim:
+            claimName: {{ include "aramid-soldier.stateClaim" . }}
+        - name: logs
+          {{- if .Values.logs.persistence }}
+          persistentVolumeClaim:
+            claimName: {{ include "aramid-soldier.logsClaim" . }}
+          {{- else }}
+          emptyDir:
+            sizeLimit: {{ .Values.logs.size | default "5Gi" }}
+          {{- end }}
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

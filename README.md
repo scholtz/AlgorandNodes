@@ -21,6 +21,10 @@ helm repo add biatec-repo https://scholtz.github.io/AlgorandNodes/helm/
 helm repo update
 ```
 
+## Aramid soldier
+
+The [aramid-soldier chart](helm/aramid-soldier/README.md) runs one soldier of the Aramid bridge with its Redis: secrets, install, upgrades by image digest.
+
 ## Install algorand nodes
 
 Check the example of [algorand relay installation using HELM charts](https://github.com/scholtz/AlgorandNodes/blob/main/kubernetes/algod-relay/mainnet-relay/de-4-mainnet-relay/install.sh)
