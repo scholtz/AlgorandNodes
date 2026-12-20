@@ -1,0 +1,115 @@
+{{- $fullname := include "aramid-explorer.fullname" . -}}
+{{- $secret := include "aramid-explorer.secret" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-daemon
+  labels:
+    {{- include "aramid-explorer.labels" . | nindent 4 }}
+    app.kubernetes.io/component: daemon
+spec:
+  # one daemon follows the chains: the old pod stops before the new one starts
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "aramid-explorer.selector" . | nindent 6 }}
+      app.kubernetes.io/component: daemon
+  template:
+    metadata:
+      labels:
+        {{- include "aramid-explorer.labels" . | nindent 8 }}
+        app.kubernetes.io/component: daemon
+      annotations:
+        # the settings are read at start: a changed ConfigMap restarts the pod
+        checksum/config: {{ include "aramid-explorer.configData" . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "aramid-explorer.podSecurityContext" . | nindent 8 }}
+      {{- if .Values.postgres.enabled }}
+      initContainers:
+        {{- include "aramid-explorer.waitForPostgres" (dict "root" . "image" (include "aramid-explorer.daemonImage" .) "pullPolicy" .Values.daemon.image.pullPolicy) | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: daemon
+          image: {{ include "aramid-explorer.daemonImage" . }}
+          imagePullPolicy: {{ .Values.daemon.image.pullPolicy | default "IfNotPresent" }}
+          command: ["python", "-m", "src.daemon"]
+          envFrom:
+            - configMapRef:
+                name: {{ $fullname }}-config
+          env:
+            # only the keys of the Secret the daemon uses: never ADMIN_API_KEY or the POSTGRES_* values
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: DATABASE_URL
+            - name: ALCHEMY_BASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: ALCHEMY_BASE_URL
+                  optional: true
+            - name: ALCHEMY_ARBITRUM_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: ALCHEMY_ARBITRUM_URL
+                  optional: true
+            {{- with .Values.killSwitch.mnemonicSecret }}
+            # the signing account of the kill switch: this pod only, from a Secret of its own
+            - name: KILL_SWITCH_ACCOUNT_MNEMONIC
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: KILL_SWITCH_ACCOUNT_MNEMONIC
+                  optional: true
+            {{- end }}
+            {{- with .Values.killSwitch.algodTokenSecret }}
+            - name: KILL_SWITCH_ALGOD_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: KILL_SWITCH_ALGOD_TOKEN
+                  optional: true
+            {{- end }}
+          {{- with .Values.daemon.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          # The daemon touches this file every 30 s from its event loop; a hung daemon stops doing so
+          # and is restarted after about 3 minutes.
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import os,sys,time; sys.exit(0 if time.time()-os.stat('/tmp/aramid-explorer-daemon-heartbeat').st_mtime < 120 else 1)"
+            # the start runs the database migration in a blocking call (up to 300 s) before the
+            # heartbeat exists: the first check must come after that
+            initialDelaySeconds: 360
+            periodSeconds: 60
+            timeoutSeconds: 10
+            failureThreshold: 3
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            {{- include "aramid-explorer.containerSecurityContext" . | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 128Mi
+      {{- include "aramid-explorer.scheduling" . | nindent 6 }}

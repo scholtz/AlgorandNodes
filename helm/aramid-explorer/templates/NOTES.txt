@@ -1,0 +1,22 @@
+Aramid explorer {{ include "aramid-explorer.fullname" . }}:
+  API     {{ include "aramid-explorer.apiImage" . }}
+  daemon  {{ include "aramid-explorer.daemonImage" . }}
+
+Status:
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+  kubectl -n {{ .Release.Namespace }} logs deployment/{{ include "aramid-explorer.fullname" . }}-daemon --tail 100
+{{- if .Values.postgres.enabled }}
+
+DATABASE_URL of the Secret {{ .Values.existingSecret }} must point to the PostgreSQL of this release:
+  postgresql+asyncpg://<user>:<password>@{{ include "aramid-explorer.fullname" . }}-postgres:5432/<database>
+{{- end }}
+{{- if .Values.ingress.enabled }}
+
+Served on http{{ if .Values.ingress.tls.enabled }}s{{ end }}://{{ .Values.ingress.host }}
+{{- if .Values.ingress.admin.blocked }}
+The admin API is not on the Ingress:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "aramid-explorer.fullname" . }}-api 8000:{{ .Values.service.port }}
+{{- end }}
+{{- end }}
+
+New build: helm upgrade with --version <chart version> --verify --reset-then-reuse-values and both image digests (README.md).

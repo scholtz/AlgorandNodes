@@ -1,0 +1,70 @@
+# Default values for aramid-bridge-web.
+#
+# One release is one environment of the web application of the Aramid bridge: a Deployment that
+# serves the static build, the ConfigMap with its runtime configuration (/app/config.json), a
+# Service and, when enabled, an Ingress. The chart holds no secret and needs none.
+
+## @section Image
+image:
+  ## @param image.repository Image repository of the web application
+  repository: "scholtz2/aramid-bridge-web-app"
+  ## @param image.digest Image digest (`sha256:<64 hex>`), required. Tags are never used: a digest names exactly the build that was tested
+  digest: ""
+  ## @param image.pullPolicy Image pull policy
+  pullPolicy: "IfNotPresent"
+
+## @param imagePullSecrets Image pull secrets (list of `{name: ...}`)
+imagePullSecrets: []
+
+## @param nameOverride Overrides the chart name in the resource names
+nameOverride: ""
+## @param fullnameOverride Overrides the full resource name prefix (default: release name, plus the chart name when the release name does not contain it)
+fullnameOverride: ""
+
+## @section Application
+## @param configJson Content of `/app/config.json`, the runtime configuration of the web application, as one JSON text. Required. Pass the file as it is: `--set-file configJson=config.json`. A change restarts the pods
+configJson: ""
+
+## @param replicaCount Number of pods
+replicaCount: 1
+
+resources:
+  requests:
+    ## @param resources.requests.cpu CPU request
+    cpu: "50m"
+    ## @param resources.requests.memory Memory request
+    memory: "64Mi"
+  limits:
+    ## @param resources.limits.cpu CPU limit
+    cpu: "500m"
+    ## @param resources.limits.memory Memory limit
+    memory: "256Mi"
+
+## @param podAnnotations Annotations of the pods
+podAnnotations: {}
+## @param nodeSelector Node selector of the pods
+nodeSelector: {}
+## @param tolerations Tolerations of the pods
+tolerations: []
+## @param affinity Affinity of the pods
+affinity: {}
+
+## @section Service and Ingress
+service:
+  ## @param service.port Port of the Service (the pods listen on 8080)
+  port: 8080
+
+ingress:
+  ## @param ingress.enabled Create an Ingress
+  enabled: false
+  ## @param ingress.className Ingress class (`nginx`, `cilium`, ...). Empty: the default class of the cluster
+  className: ""
+  ## @param ingress.hosts Host names the web application is served on (list of strings). Required when the Ingress is enabled
+  hosts: []
+  ## @param ingress.annotations Annotations of the Ingress, for example `cert-manager.io/cluster-issuer: letsencrypt`. Do not add a `Strict-Transport-Security` header here: the image sends one, and browsers honour only the first
+  annotations: {}
+  tls:
+    ## @param ingress.tls.enabled Serve the hosts over TLS
+    enabled: true
+    ## @param ingress.tls.secretName Secret of the certificate (written by cert-manager when the annotation above names an issuer). Empty: `<full name>-tls`
+    secretName: ""

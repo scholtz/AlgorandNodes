@@ -193,4 +193,72 @@ if grep -q 'wait-for-redis' <<< "$out" || grep -q 'component: redis' <<< "$out";
     echo "::error::aramid-soldier: redis.enabled=false must render no Redis and no wait for it"
     exit 1
 fi
+# the web application of the bridge: an image by digest only, config.json byte for byte
+webConfig=$(mktemp)
+trap 'rm -f "$webConfig"' EXIT
+printf '{\n  "mainNetwork": 101003,\n  "branch": "beta"\n}\n' > "$webConfig"
+web=(--set "image.digest=$digest" --set-file "configJson=$webConfig")
+render aramid-bridge-web "${web[@]}"
+render aramid-bridge-web "${web[@]}" --set ingress.enabled=true --set 'ingress.hosts={a.example.com,b.example.com}' \
+    --set ingress.className=cilium --set 'ingress.annotations.cert-manager\.io/cluster-issuer=letsencrypt' \
+    --set ingress.tls.secretName=web-tls --set replicaCount=2 --set 'tolerations[0].key=k' --set nodeSelector.pool=web
+render aramid-bridge-web "${web[@]}" --set ingress.enabled=true --set 'ingress.hosts={a.example.com}' --set ingress.tls.enabled=false
+render aramid-bridge-web "${web[@]}" --set resources=null --set podAnnotations=null --set image.pullPolicy=null
+must_fail "image.digest must be set" aramid-bridge-web --set-file "configJson=$webConfig"
+must_fail "image.digest must be set" aramid-bridge-web "${web[@]}" --set image.digest=latest
+must_fail "configJson must be set" aramid-bridge-web --set "image.digest=$digest"
+must_fail "configJson is not a JSON object" aramid-bridge-web --set "image.digest=$digest" --set-string 'configJson=not json'
+must_fail "ingress.hosts must name" aramid-bridge-web "${web[@]}" --set ingress.enabled=true
+out=$(helm template test aramid-bridge-web "${web[@]}")
+if ! grep -q "image: scholtz2/aramid-bridge-web-app@$digest" <<< "$out" || ! grep -q '^      "mainNetwork": 101003,$' <<< "$out" \
+    || [ "$(grep -c 'readOnlyRootFilesystem: true' <<< "$out")" != 1 ] || grep -q '^kind: \(Secret\|Ingress\)' <<< "$out"; then
+    echo "::error::aramid-bridge-web: the image must run by digest, read-only, with config.json as it was given, and no Secret or Ingress by default"
+    exit 1
+fi
+
+# the explorer of the bridge: images by digest only, the Secret named, the migration as a pre-upgrade hook
+explorer=(--set "api.image.digest=$digest" --set "daemon.image.digest=$digest" --set existingSecret=explorer)
+render aramid-explorer "${explorer[@]}"
+render aramid-explorer "${explorer[@]}" --set ingress.enabled=true --set ingress.host=e.example.com --set ingress.className=cilium \
+    --set config.ENVIRONMENT=staging --set config.MONITOR_POLL_INTERVAL=30 --set killSwitch.mnemonicSecret=ks \
+    --set killSwitch.algodTokenSecret=algod --set postgres.persistence.volumeName=pv1 --set postgres.persistence.storageClassName=manual \
+    --set 'networkPolicy.extraApiFrom[0].podSelector.matchLabels.app=proxy' --set 'networkPolicy.extraDaemonEgress[0].ports[0].port=8443'
+render aramid-explorer "${explorer[@]}" --set ingress.enabled=true --set ingress.host=e.example.com --set ingress.admin.blocked=false \
+    --set 'ingress.admin.annotations.nginx\.ingress\.kubernetes\.io/whitelist-source-range=127.0.0.1/32' --set ingress.tls.enabled=false
+render aramid-explorer "${explorer[@]}" --set postgres.enabled=false --set migration.enabled=false --set networkPolicy.enabled=false
+render aramid-explorer "${explorer[@]}" --set postgres.enabled=false --set networkPolicy.ingressNamespace= --set networkPolicy.metricsNamespace= \
+    --set networkPolicy.restrictDaemonEgress=false --set postgres.persistence.existingClaim=mydata --set postgres.image.digest=
+render aramid-explorer "${explorer[@]}" --set config=null --set podAnnotations=null --set api.resources=null --set daemon.resources=null \
+    --set migration.resources=null --set postgres.resources=null --set postgres.maxConnections=null \
+    --set migration.activeDeadlineSeconds=null --set networkPolicy.extraApiFrom=null --set networkPolicy.extraDaemonEgress=null
+must_fail "api.image.digest must be set" aramid-explorer --set "daemon.image.digest=$digest" --set existingSecret=explorer
+must_fail "daemon.image.digest must be set" aramid-explorer --set "api.image.digest=$digest" --set existingSecret=explorer
+must_fail "api.image.digest must be set" aramid-explorer "${explorer[@]}" --set api.image.digest=latest
+must_fail "existingSecret must name" aramid-explorer --set "api.image.digest=$digest" --set "daemon.image.digest=$digest"
+must_fail "ingress.host must be set" aramid-explorer "${explorer[@]}" --set ingress.enabled=true
+out=$(helm template test aramid-explorer "${explorer[@]}" --set config.API_PORT=1 --set config.N=30)
+if grep -q '^kind: \(Secret\|Ingress\)' <<< "$out" || [ "$(grep -c 'helm.sh/hook: pre-upgrade' <<< "$out")" != 2 ] \
+    || [ "$(grep -c 'automountServiceAccountToken: false' <<< "$out")" != 4 ] || grep -q 'API_PORT: "1"' <<< "$out" \
+    || [ "$(grep -c '  N: "30"' <<< "$out")" != 2 ] || grep -q 'image: scholtz2/[^@]*$' <<< "$out"; then
+    echo "::error::aramid-explorer: no Secret or Ingress by default, the migration job and its settings as pre-upgrade hooks, no service account token, API_PORT owned by the chart, values as strings, images by digest"
+    exit 1
+fi
+# the admin API: off the Ingress by default (a Service without a selector), on an Ingress of its own otherwise
+out=$(helm template test aramid-explorer "${explorer[@]}" --set ingress.enabled=true --set ingress.host=e.example.com)
+if [ "$(grep -c '^kind: Ingress' <<< "$out")" != 1 ] || ! grep -q 'name: test-aramid-explorer-admin-blocked$' <<< "$out" \
+    || [ "$(awk '/^kind: Service/{s=1} /^---/{s=0} s && /^  selector:/' <<< "$out" | wc -l)" != 2 ]; then
+    echo "::error::aramid-explorer: by default /api/admin must be routed to a Service without a selector, in the one Ingress"
+    exit 1
+fi
+out=$(helm template test aramid-explorer "${explorer[@]}" --set ingress.enabled=true --set ingress.host=e.example.com --set ingress.admin.blocked=false)
+if [ "$(grep -c '^kind: Ingress' <<< "$out")" != 2 ] || grep -q 'admin-blocked' <<< "$out"; then
+    echo "::error::aramid-explorer: ingress.admin.blocked=false must give the admin API an Ingress of its own"
+    exit 1
+fi
+# the daemon gets the kill switch Secrets only when they are named, and never the whole Secret of the release
+out=$(helm template test aramid-explorer "${explorer[@]}")
+if grep -q 'KILL_SWITCH' <<< "$out" || [ "$(grep -c 'secretRef:' <<< "$out")" != 2 ]; then
+    echo "::error::aramid-explorer: no kill switch variable unless its Secret is named; only the API and the migration job load the whole Secret"
+    exit 1
+fi
 echo "all renders as expected"
