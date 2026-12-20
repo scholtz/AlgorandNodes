@@ -86,7 +86,7 @@ publish() {
 
     local added="" name version pkg reason
     # charts whose published versions are never recreated (they change only with a new version)
-    local immutableCharts="aramid-soldier"
+    local immutableCharts="aramid-soldier aramid-bridge-web aramid-explorer"
     # a changed published version of such a chart fails the run, after the other charts were published
     local failed=0
     for chartFile in "$repoDir"/helm/*/Chart.yaml; do
@@ -103,7 +103,8 @@ publish() {
             tar -xzf "$work/helm/$pkg" -C "$tmp/old"
             # Chart.yaml is rewritten by helm when packaging, so it is not compared;
             # line endings are ignored because older packages were built on Windows
-            # the soldier chart defines the pod that holds a soldier's keys, and operators pin its version: a published
+            # the soldier chart defines the pod that holds a soldier's keys, and operators pin its version; the deploy
+            # pipelines of the bridge pin the versions of the web and explorer charts: a published
             # version never changes (AGENTS.md, "Chart version rule"); its sources and its chart metadata are always
             # compared, also when a republish is requested, and a change needs a new version
             if [[ " $immutableCharts " == *" $name "* ]]; then

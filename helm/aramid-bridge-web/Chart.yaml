@@ -1,0 +1,35 @@
+apiVersion: v2
+name: aramid-bridge-web
+description: Web application of the Aramid bridge (static site served by nginx), with its runtime configuration and an optional Ingress.
+
+type: application
+
+# Like aramid-soldier, this chart does not follow the algod or indexer version: it runs an
+# application of the Aramid bridge (https://github.com/AramidFinance/aramid-bridge), whose image is
+# always chosen by digest in the values (image.digest). The chart has its own version, which neither
+# release script touches, and a published version never changes: the deploy pipelines pin it, so
+# every change raises it (AGENTS.md, "Chart version rule"; helm/publish.sh refuses to recreate it).
+# appVersion is the version of the contract between the chart and the image (port 8080, uid 101,
+# /app/config.json, a writable /tmp), not an image tag.
+version: 1.0.0
+appVersion: "1.0.0"
+
+# Project metadata shown on Artifact Hub
+home: https://aramid.finance
+sources:
+  - https://github.com/scholtz/AlgorandNodes
+  - https://github.com/AramidFinance/aramid-bridge
+maintainers:
+  - name: Biatec
+    email: helm-aramid@biatec.io
+annotations:
+  artifacthub.io/signKey: |
+    fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
+    url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
+  artifacthub.io/links: |
+    - name: Aramid
+      url: https://aramid.finance
+    - name: Source
+      url: https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-bridge-web
+    - name: Web application
+      url: https://github.com/AramidFinance/aramid-bridge/tree/main/projects/frontend

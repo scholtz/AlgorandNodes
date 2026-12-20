@@ -1,0 +1,13 @@
+Aramid bridge web application {{ include "aramid-bridge-web.fullname" . }} runs {{ include "aramid-bridge-web.image" . }}.
+
+Status:
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "aramid-bridge-web.fullname" . }}
+{{- if .Values.ingress.enabled }}
+
+Served on:
+{{- range .Values.ingress.hosts }}
+  http{{ if $.Values.ingress.tls.enabled }}s{{ end }}://{{ . }}
+{{- end }}
+{{- end }}
+
+New build: helm upgrade with --version <chart version> --verify --reset-then-reuse-values --set image.digest=sha256:<digest> (README.md).

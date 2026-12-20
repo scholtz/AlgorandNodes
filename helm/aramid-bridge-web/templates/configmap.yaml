@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "aramid-bridge-web.fullname" . }}-config
+  labels:
+    {{- include "aramid-bridge-web.labels" . | nindent 4 }}
+data:
+  # as one quoted string: the file reaches the pod byte for byte, final line break included
+  config.json: {{ include "aramid-bridge-web.configJson" . | toJson }}

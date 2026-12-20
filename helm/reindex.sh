@@ -22,3 +22,7 @@ docker run -it -v "$(pwd)/voimain-indexer:/app/data" scholtz2/readme-generator-f
 docker run -it -v "$(pwd)/algorand-indexer:/app/data" scholtz2/readme-generator-for-helm:2.7.2 readme-generator -v data/values.yaml -s data/values.schema.json
 
 docker run -it -v "$(pwd)/aramid-soldier:/app/data" scholtz2/readme-generator-for-helm:2.7.2 readme-generator -v data/values.yaml -r data/README.md -s data/values.schema.json
+
+docker run -it -v "$(pwd)/aramid-bridge-web:/app/data" scholtz2/readme-generator-for-helm:2.7.2 readme-generator -v data/values.yaml -r data/README.md -s data/values.schema.json
+
+docker run -it -v "$(pwd)/aramid-explorer:/app/data" scholtz2/readme-generator-for-helm:2.7.2 readme-generator -v data/values.yaml -r data/README.md -s data/values.schema.json

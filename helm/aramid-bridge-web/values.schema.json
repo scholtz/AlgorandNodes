@@ -1,0 +1,159 @@
+{
+    "title": "Chart Values",
+    "type": "object",
+    "properties": {
+        "image": {
+            "type": "object",
+            "properties": {
+                "repository": {
+                    "type": "string",
+                    "description": "Image repository of the web application",
+                    "default": "scholtz2/aramid-bridge-web-app"
+                },
+                "digest": {
+                    "type": "string",
+                    "description": "Image digest (`sha256:<64 hex>`), required. Tags are never used: a digest names exactly the build that was tested",
+                    "default": ""
+                },
+                "pullPolicy": {
+                    "type": "string",
+                    "description": "Image pull policy",
+                    "default": "IfNotPresent"
+                }
+            }
+        },
+        "imagePullSecrets": {
+            "type": "array",
+            "description": "Image pull secrets (list of `{name: ...}`)",
+            "default": [],
+            "items": {}
+        },
+        "nameOverride": {
+            "type": "string",
+            "description": "Overrides the chart name in the resource names",
+            "default": ""
+        },
+        "fullnameOverride": {
+            "type": "string",
+            "description": "Overrides the full resource name prefix (default: release name, plus the chart name when the release name does not contain it)",
+            "default": ""
+        },
+        "configJson": {
+            "type": "string",
+            "description": "Content of `/app/config.json`, the runtime configuration of the web application, as one JSON text. Required. Pass the file as it is: `--set-file configJson=config.json`. A change restarts the pods",
+            "default": ""
+        },
+        "replicaCount": {
+            "type": "number",
+            "description": "Number of pods",
+            "default": 1
+        },
+        "resources": {
+            "type": "object",
+            "properties": {
+                "requests": {
+                    "type": "object",
+                    "properties": {
+                        "cpu": {
+                            "type": "string",
+                            "description": "CPU request",
+                            "default": "50m"
+                        },
+                        "memory": {
+                            "type": "string",
+                            "description": "Memory request",
+                            "default": "64Mi"
+                        }
+                    }
+                },
+                "limits": {
+                    "type": "object",
+                    "properties": {
+                        "cpu": {
+                            "type": "string",
+                            "description": "CPU limit",
+                            "default": "500m"
+                        },
+                        "memory": {
+                            "type": "string",
+                            "description": "Memory limit",
+                            "default": "256Mi"
+                        }
+                    }
+                }
+            }
+        },
+        "podAnnotations": {
+            "type": "object",
+            "description": "Annotations of the pods",
+            "default": {}
+        },
+        "nodeSelector": {
+            "type": "object",
+            "description": "Node selector of the pods",
+            "default": {}
+        },
+        "tolerations": {
+            "type": "array",
+            "description": "Tolerations of the pods",
+            "default": [],
+            "items": {}
+        },
+        "affinity": {
+            "type": "object",
+            "description": "Affinity of the pods",
+            "default": {}
+        },
+        "service": {
+            "type": "object",
+            "properties": {
+                "port": {
+                    "type": "number",
+                    "description": "Port of the Service (the pods listen on 8080)",
+                    "default": 8080
+                }
+            }
+        },
+        "ingress": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "description": "Create an Ingress",
+                    "default": false
+                },
+                "className": {
+                    "type": "string",
+                    "description": "Ingress class (`nginx`, `cilium`, ...). Empty: the default class of the cluster",
+                    "default": ""
+                },
+                "hosts": {
+                    "type": "array",
+                    "description": "Host names the web application is served on (list of strings). Required when the Ingress is enabled",
+                    "default": [],
+                    "items": {}
+                },
+                "annotations": {
+                    "type": "object",
+                    "description": "Annotations of the Ingress, for example `cert-manager.io/cluster-issuer: letsencrypt`. Do not add a `Strict-Transport-Security` header here: the image sends one, and browsers honour only the first",
+                    "default": {}
+                },
+                "tls": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean",
+                            "description": "Serve the hosts over TLS",
+                            "default": true
+                        },
+                        "secretName": {
+                            "type": "string",
+                            "description": "Secret of the certificate (written by cert-manager when the annotation above names an issuer). Empty: `<full name>-tls`",
+                            "default": ""
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,36 @@
+apiVersion: v2
+name: aramid-explorer
+description: Explorer of the Aramid bridge (API with the web interface, chain monitoring daemon, PostgreSQL), with an optional Ingress.
+
+type: application
+
+# Like aramid-soldier, this chart does not follow the algod or indexer version: it runs an
+# application of the Aramid bridge (https://github.com/AramidFinance/aramid-bridge), whose images are
+# always chosen by digest in the values (api.image.digest, daemon.image.digest). The chart has its
+# own version, which neither release script touches, and a published version never changes: the
+# deploy pipelines pin it, so every change raises it (AGENTS.md, "Chart version rule";
+# helm/publish.sh refuses to recreate it). appVersion is the version of the contract between the
+# chart and the images (ports 8000 and 9100, uid 1000, the health paths, the heartbeat file, the
+# keys of the Secrets, `python -m alembic upgrade head`), not an image tag.
+version: 1.0.0
+appVersion: "1.0.0"
+
+# Project metadata shown on Artifact Hub
+home: https://aramid.finance
+sources:
+  - https://github.com/scholtz/AlgorandNodes
+  - https://github.com/AramidFinance/aramid-bridge
+maintainers:
+  - name: Biatec
+    email: helm-aramid@biatec.io
+annotations:
+  artifacthub.io/signKey: |
+    fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
+    url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
+  artifacthub.io/links: |
+    - name: Aramid
+      url: https://aramid.finance
+    - name: Source
+      url: https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-explorer
+    - name: Explorer
+      url: https://github.com/AramidFinance/aramid-bridge/tree/main/projects/explorer

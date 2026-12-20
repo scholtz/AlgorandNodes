@@ -1,0 +1,136 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $fullname := include "aramid-explorer.fullname" . -}}
+# Every policy selects the pods of this release only, so other workloads of the namespace are not
+# touched. A pod that a policy selects accepts only what the policies allow.
+{{- if .Values.postgres.enabled }}
+# PostgreSQL: only the API, the daemon and the migration job of this release
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullname }}-postgres
+  labels:
+    {{- include "aramid-explorer.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "aramid-explorer.selector" . | nindent 6 }}
+      app.kubernetes.io/component: postgres
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "aramid-explorer.selector" . | nindent 14 }}
+            matchExpressions:
+              - key: app.kubernetes.io/component
+                operator: In
+                values: ["api", "daemon", "migration"]
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+{{- end }}
+# the API: the ingress controller on 8000, the monitoring on 9100
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullname }}-api
+  labels:
+    {{- include "aramid-explorer.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "aramid-explorer.selector" . | nindent 6 }}
+      app.kubernetes.io/component: api
+  policyTypes: ["Ingress"]
+  {{- $apiFrom := .Values.networkPolicy.extraApiFrom | default list }}
+  {{- with .Values.networkPolicy.ingressNamespace }}
+  {{- $apiFrom = prepend $apiFrom (dict "namespaceSelector" (dict "matchLabels" (dict "kubernetes.io/metadata.name" .))) }}
+  {{- end }}
+  {{- if or $apiFrom .Values.networkPolicy.metricsNamespace }}
+  ingress:
+    {{- with $apiFrom }}
+    - from:
+        {{- toYaml . | nindent 8 }}
+      ports:
+        - protocol: TCP
+          port: 8000
+    {{- end }}
+    {{- with .Values.networkPolicy.metricsNamespace }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . | quote }}
+      ports:
+        - protocol: TCP
+          port: 9100
+    {{- end }}
+  {{- else }}
+  ingress: []
+  {{- end }}
+---
+# the daemon and the migration job: nothing connects to them
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullname }}-daemon
+  labels:
+    {{- include "aramid-explorer.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "aramid-explorer.selector" . | nindent 6 }}
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: ["daemon", "migration"]
+  policyTypes: ["Ingress"]
+  ingress: []
+{{- if .Values.networkPolicy.restrictDaemonEgress }}
+{{- if and (not .Values.postgres.enabled) (not .Values.networkPolicy.extraDaemonEgress) }}
+{{- fail "postgres.enabled=false with networkPolicy.restrictDaemonEgress: the daemon could not reach your PostgreSQL. Allow it in networkPolicy.extraDaemonEgress, or set networkPolicy.restrictDaemonEgress=false" }}
+{{- end }}
+---
+# The daemon may hold the signing key of the kill switch: it connects only to DNS, its PostgreSQL
+# and https anywhere (the chain indexers and RPC endpoints; a NetworkPolicy cannot name hosts).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullname }}-daemon-egress
+  labels:
+    {{- include "aramid-explorer.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "aramid-explorer.selector" . | nindent 6 }}
+      app.kubernetes.io/component: daemon
+  policyTypes: ["Egress"]
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    {{- if .Values.postgres.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "aramid-explorer.selector" . | nindent 14 }}
+              app.kubernetes.io/component: postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    {{- end }}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+        - ipBlock:
+            cidr: ::/0
+      ports:
+        - protocol: TCP
+          port: 443
+    {{- with .Values.networkPolicy.extraDaemonEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}
+{{- end }}

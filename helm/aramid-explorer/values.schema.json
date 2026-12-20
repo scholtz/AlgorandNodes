@@ -1,0 +1,445 @@
+{
+    "title": "Chart Values",
+    "type": "object",
+    "properties": {
+        "api": {
+            "type": "object",
+            "properties": {
+                "image": {
+                    "type": "object",
+                    "properties": {
+                        "repository": {
+                            "type": "string",
+                            "description": "Image repository of the API",
+                            "default": "scholtz2/aramid-explorer-api"
+                        },
+                        "digest": {
+                            "type": "string",
+                            "description": "Image digest of the API (`sha256:<64 hex>`), required. Tags are never used. The migration job runs this image too",
+                            "default": ""
+                        },
+                        "pullPolicy": {
+                            "type": "string",
+                            "description": "Image pull policy of the API",
+                            "default": "IfNotPresent"
+                        }
+                    }
+                },
+                "replicaCount": {
+                    "type": "number",
+                    "description": "Number of API pods",
+                    "default": 2
+                },
+                "resources": {
+                    "type": "object",
+                    "properties": {
+                        "requests": {
+                            "type": "object",
+                            "properties": {
+                                "cpu": {
+                                    "type": "string",
+                                    "description": "CPU request of an API pod",
+                                    "default": "250m"
+                                },
+                                "memory": {
+                                    "type": "string",
+                                    "description": "Memory request of an API pod",
+                                    "default": "256Mi"
+                                }
+                            }
+                        },
+                        "limits": {
+                            "type": "object",
+                            "properties": {
+                                "cpu": {
+                                    "type": "string",
+                                    "description": "CPU limit of an API pod",
+                                    "default": "500m"
+                                },
+                                "memory": {
+                                    "type": "string",
+                                    "description": "Memory limit of an API pod",
+                                    "default": "1024Mi"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "daemon": {
+            "type": "object",
+            "properties": {
+                "image": {
+                    "type": "object",
+                    "properties": {
+                        "repository": {
+                            "type": "string",
+                            "description": "Image repository of the daemon",
+                            "default": "scholtz2/aramid-explorer-daemon"
+                        },
+                        "digest": {
+                            "type": "string",
+                            "description": "Image digest of the daemon (`sha256:<64 hex>`), required. Tags are never used",
+                            "default": ""
+                        },
+                        "pullPolicy": {
+                            "type": "string",
+                            "description": "Image pull policy of the daemon",
+                            "default": "IfNotPresent"
+                        }
+                    }
+                },
+                "resources": {
+                    "type": "object",
+                    "properties": {
+                        "requests": {
+                            "type": "object",
+                            "properties": {
+                                "cpu": {
+                                    "type": "string",
+                                    "description": "CPU request of the daemon",
+                                    "default": "200m"
+                                },
+                                "memory": {
+                                    "type": "string",
+                                    "description": "Memory request of the daemon",
+                                    "default": "256Mi"
+                                }
+                            }
+                        },
+                        "limits": {
+                            "type": "object",
+                            "properties": {
+                                "cpu": {
+                                    "type": "string",
+                                    "description": "CPU limit of the daemon",
+                                    "default": "2"
+                                },
+                                "memory": {
+                                    "type": "string",
+                                    "description": "Memory limit of the daemon",
+                                    "default": "2048Mi"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "imagePullSecrets": {
+            "type": "array",
+            "description": "Image pull secrets (list of `{name: ...}`)",
+            "default": [],
+            "items": {}
+        },
+        "nameOverride": {
+            "type": "string",
+            "description": "Overrides the chart name in the resource names",
+            "default": ""
+        },
+        "fullnameOverride": {
+            "type": "string",
+            "description": "Overrides the full resource name prefix (default: release name, plus the chart name when the release name does not contain it)",
+            "default": ""
+        },
+        "config": {
+            "type": "object",
+            "description": "Settings of the explorer that are not secret, as environment variables of the API, the daemon and the migration job (map of name to value; every value is written as a string, a number without an exponent). The chart itself sets `API_HOST` and `API_PORT`. The names are documented in the explorer's README. A change restarts the pods",
+            "default": {}
+        },
+        "existingSecret": {
+            "type": "string",
+            "description": "Name of the Secret with the keys `DATABASE_URL`, `ADMIN_API_KEY`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and, optionally, `ALCHEMY_BASE_URL` and `ALCHEMY_ARBITRUM_URL`. Required (README.md, \"Secrets\")",
+            "default": ""
+        },
+        "killSwitch": {
+            "type": "object",
+            "properties": {
+                "mnemonicSecret": {
+                    "type": "string",
+                    "description": "Name of a Secret with the key `KILL_SWITCH_ACCOUNT_MNEMONIC`, the signing account of the kill switch. Only the daemon gets it, and it does not start without that Secret. Empty: the daemon publishes no freeze. Never set it for an environment that is not production",
+                    "default": ""
+                },
+                "algodTokenSecret": {
+                    "type": "string",
+                    "description": "Name of a Secret with the key `KILL_SWITCH_ALGOD_TOKEN`, for a `KILL_SWITCH_ALGOD_URL` that wants a token. Only the daemon gets it. The Secret may be missing",
+                    "default": ""
+                }
+            }
+        },
+        "migration": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "description": "Run `python -m alembic upgrade head` with the new API image before every upgrade (a Helm `pre-upgrade` hook: the new API and daemon start only after it succeeded). A first install runs no job when the release has its own PostgreSQL (the daemon creates the schema when it starts); with `postgres.enabled=false` the job runs before the install too",
+                    "default": true
+                },
+                "activeDeadlineSeconds": {
+                    "type": "number",
+                    "description": "Time the migration job may take. Give `helm upgrade` a `--timeout` that is longer",
+                    "default": 1800
+                },
+                "resources": {
+                    "type": "object",
+                    "properties": {
+                        "requests": {
+                            "type": "object",
+                            "properties": {
+                                "cpu": {
+                                    "type": "string",
+                                    "description": "CPU request of the migration job",
+                                    "default": "200m"
+                                },
+                                "memory": {
+                                    "type": "string",
+                                    "description": "Memory request of the migration job",
+                                    "default": "256Mi"
+                                }
+                            }
+                        },
+                        "limits": {
+                            "type": "object",
+                            "properties": {
+                                "cpu": {
+                                    "type": "string",
+                                    "description": "CPU limit of the migration job",
+                                    "default": "1"
+                                },
+                                "memory": {
+                                    "type": "string",
+                                    "description": "Memory limit of the migration job (bounded, so that an index build cannot take the memory of the node that also runs PostgreSQL)",
+                                    "default": "1Gi"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "postgres": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "description": "Run a PostgreSQL in the release (false: `DATABASE_URL` of the Secret points to your own, which the daemon must be allowed to reach in `networkPolicy.extraDaemonEgress`)",
+                    "default": true
+                },
+                "image": {
+                    "type": "object",
+                    "properties": {
+                        "repository": {
+                            "type": "string",
+                            "description": "PostgreSQL image repository",
+                            "default": "postgres"
+                        },
+                        "tag": {
+                            "type": "string",
+                            "description": "PostgreSQL image tag, as a string (`--set-string`, or quoted in a values file). A new major version is never a plain upgrade: the image refuses to start on the data of the older one (README.md, \"PostgreSQL major version\")",
+                            "default": "19"
+                        },
+                        "digest": {
+                            "type": "string",
+                            "description": "PostgreSQL image digest (pins the tag, and wins over it: change or empty it together with the tag)",
+                            "default": "sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e"
+                        },
+                        "pullPolicy": {
+                            "type": "string",
+                            "description": "PostgreSQL image pull policy",
+                            "default": "IfNotPresent"
+                        }
+                    }
+                },
+                "maxConnections": {
+                    "type": "number",
+                    "description": "`max_connections` of PostgreSQL. The pools of the API pods and the daemon are sized against 100",
+                    "default": 100
+                },
+                "resources": {
+                    "type": "object",
+                    "properties": {
+                        "requests": {
+                            "type": "object",
+                            "properties": {
+                                "cpu": {
+                                    "type": "string",
+                                    "description": "CPU request of PostgreSQL",
+                                    "default": "250m"
+                                },
+                                "memory": {
+                                    "type": "string",
+                                    "description": "Memory request of PostgreSQL",
+                                    "default": "256Mi"
+                                }
+                            }
+                        },
+                        "limits": {
+                            "type": "object",
+                            "properties": {
+                                "cpu": {
+                                    "type": "string",
+                                    "description": "CPU limit of PostgreSQL",
+                                    "default": "2"
+                                },
+                                "memory": {
+                                    "type": "string",
+                                    "description": "Memory limit of PostgreSQL",
+                                    "default": "1024Mi"
+                                }
+                            }
+                        }
+                    }
+                },
+                "persistence": {
+                    "type": "object",
+                    "properties": {
+                        "existingClaim": {
+                            "type": "string",
+                            "description": "Use this PersistentVolumeClaim for the data instead of creating one",
+                            "default": ""
+                        },
+                        "storageClassName": {
+                            "type": "string",
+                            "description": "Storage class of the created claim (empty: the default class of the cluster, or no class when `volumeName` is set)",
+                            "default": ""
+                        },
+                        "volumeName": {
+                            "type": "string",
+                            "description": "Bind the created claim to this PersistentVolume, one that a cluster admin created (empty: the storage class provides one)",
+                            "default": ""
+                        },
+                        "size": {
+                            "type": "string",
+                            "description": "Size of the created claim",
+                            "default": "20Gi"
+                        }
+                    }
+                }
+            }
+        },
+        "podAnnotations": {
+            "type": "object",
+            "description": "Annotations of the API and daemon pods",
+            "default": {}
+        },
+        "nodeSelector": {
+            "type": "object",
+            "description": "Node selector of all pods",
+            "default": {}
+        },
+        "tolerations": {
+            "type": "array",
+            "description": "Tolerations of all pods",
+            "default": [],
+            "items": {}
+        },
+        "affinity": {
+            "type": "object",
+            "description": "Affinity of all pods",
+            "default": {}
+        },
+        "service": {
+            "type": "object",
+            "properties": {
+                "port": {
+                    "type": "number",
+                    "description": "Port of the API Service (the pods listen on 8000)",
+                    "default": 80
+                }
+            }
+        },
+        "ingress": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "description": "Create an Ingress for the API and the web interface",
+                    "default": false
+                },
+                "className": {
+                    "type": "string",
+                    "description": "Ingress class (`nginx`, `cilium`, ...). Empty: the default class of the cluster",
+                    "default": ""
+                },
+                "host": {
+                    "type": "string",
+                    "description": "Host name of the explorer. Required when the Ingress is enabled",
+                    "default": ""
+                },
+                "annotations": {
+                    "type": "object",
+                    "description": "Annotations of the Ingress, for example `cert-manager.io/cluster-issuer: letsencrypt` and the rate limits of your ingress controller",
+                    "default": {}
+                },
+                "tls": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean",
+                            "description": "Serve the host over TLS",
+                            "default": true
+                        },
+                        "secretName": {
+                            "type": "string",
+                            "description": "Secret of the certificate (written by cert-manager when the annotation above names an issuer). Empty: `<full name>-tls`",
+                            "default": ""
+                        }
+                    }
+                },
+                "admin": {
+                    "type": "object",
+                    "properties": {
+                        "blocked": {
+                            "type": "boolean",
+                            "description": "Keep the admin API (`/api/admin`) off the Ingress: the path is routed to a Service without endpoints and answers 503 (checked with ingress-nginx and Cilium; README.md, \"Admin API\"). Reach the admin API with `kubectl port-forward`. false: the path gets an Ingress of its own with `ingress.admin.annotations`, for ingress-nginx (README.md, \"Admin API\")",
+                            "default": true
+                        },
+                        "annotations": {
+                            "type": "object",
+                            "description": "Annotations of the Ingress of the admin API when it is not blocked. Restrict it there, for example `nginx.ingress.kubernetes.io/whitelist-source-range`; without a restriction the admin API is protected by its key only",
+                            "default": {}
+                        }
+                    }
+                }
+            }
+        },
+        "networkPolicy": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "description": "Create NetworkPolicies for the pods of the release: PostgreSQL accepts its own API, daemon and migration pods only, the API accepts the ingress controller on 8000 and the monitoring on 9100, nothing connects to the daemon. Needs a network plugin that enforces them",
+                    "default": true
+                },
+                "ingressNamespace": {
+                    "type": "string",
+                    "description": "Namespace of your ingress controller: its pods may connect to the API on port 8000 (empty: no namespace)",
+                    "default": "ingress-nginx"
+                },
+                "extraApiFrom": {
+                    "type": "array",
+                    "description": "More peers that may connect to the API on port 8000 (list of NetworkPolicyPeer)",
+                    "default": [],
+                    "items": {}
+                },
+                "metricsNamespace": {
+                    "type": "string",
+                    "description": "Namespace of your Prometheus: its pods may read the metrics of the API pods on port 9100, which is in no Service and in no Ingress (empty: nobody)",
+                    "default": "monitoring"
+                },
+                "restrictDaemonEgress": {
+                    "type": "boolean",
+                    "description": "Let the daemon (the pod that may hold the kill switch key) connect only to DNS, the PostgreSQL of the release and port 443 of any address. Every endpoint of `config` and of the Secret must then be https on port 443",
+                    "default": true
+                },
+                "extraDaemonEgress": {
+                    "type": "array",
+                    "description": "More egress rules of the daemon (list of NetworkPolicyEgressRule), for example your own PostgreSQL or an endpoint on another port",
+                    "default": [],
+                    "items": {}
+                }
+            }
+        }
+    }
+}

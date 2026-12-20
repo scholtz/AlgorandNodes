@@ -1,0 +1,177 @@
+# Default values for aramid-explorer.
+#
+# One release is one environment of the explorer of the Aramid bridge: the API (which also serves
+# the web interface), the daemon that follows the chains, and their PostgreSQL.
+#
+# No secret goes into this file. The database credentials, the key of the admin API and the
+# optional provider urls are read from a Kubernetes Secret that you create yourself (README.md,
+# "Secrets"); the chart creates no Secret, so no password passes through values or the Helm
+# release history.
+
+## @section Images
+api:
+  image:
+    ## @param api.image.repository Image repository of the API
+    repository: "scholtz2/aramid-explorer-api"
+    ## @param api.image.digest Image digest of the API (`sha256:<64 hex>`), required. Tags are never used. The migration job runs this image too
+    digest: ""
+    ## @param api.image.pullPolicy Image pull policy of the API
+    pullPolicy: "IfNotPresent"
+  ## @param api.replicaCount Number of API pods
+  replicaCount: 2
+  resources:
+    requests:
+      ## @param api.resources.requests.cpu CPU request of an API pod
+      cpu: "250m"
+      ## @param api.resources.requests.memory Memory request of an API pod
+      memory: "256Mi"
+    limits:
+      ## @param api.resources.limits.cpu CPU limit of an API pod
+      cpu: "500m"
+      ## @param api.resources.limits.memory Memory limit of an API pod
+      memory: "1024Mi"
+
+daemon:
+  image:
+    ## @param daemon.image.repository Image repository of the daemon
+    repository: "scholtz2/aramid-explorer-daemon"
+    ## @param daemon.image.digest Image digest of the daemon (`sha256:<64 hex>`), required. Tags are never used
+    digest: ""
+    ## @param daemon.image.pullPolicy Image pull policy of the daemon
+    pullPolicy: "IfNotPresent"
+  resources:
+    requests:
+      ## @param daemon.resources.requests.cpu CPU request of the daemon
+      cpu: "200m"
+      ## @param daemon.resources.requests.memory Memory request of the daemon
+      memory: "256Mi"
+    limits:
+      ## @param daemon.resources.limits.cpu CPU limit of the daemon
+      cpu: "2"
+      ## @param daemon.resources.limits.memory Memory limit of the daemon
+      memory: "2048Mi"
+
+## @param imagePullSecrets Image pull secrets (list of `{name: ...}`)
+imagePullSecrets: []
+
+## @param nameOverride Overrides the chart name in the resource names
+nameOverride: ""
+## @param fullnameOverride Overrides the full resource name prefix (default: release name, plus the chart name when the release name does not contain it)
+fullnameOverride: ""
+
+## @section Configuration and Secrets
+## @param config Settings of the explorer that are not secret, as environment variables of the API, the daemon and the migration job (map of name to value; every value is written as a string, a number without an exponent). The chart itself sets `API_HOST` and `API_PORT`. The names are documented in the explorer's README. A change restarts the pods
+config: {}
+
+## @param existingSecret Name of the Secret with the keys `DATABASE_URL`, `ADMIN_API_KEY`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and, optionally, `ALCHEMY_BASE_URL` and `ALCHEMY_ARBITRUM_URL`. Required (README.md, "Secrets")
+existingSecret: ""
+
+killSwitch:
+  ## @param killSwitch.mnemonicSecret Name of a Secret with the key `KILL_SWITCH_ACCOUNT_MNEMONIC`, the signing account of the kill switch. Only the daemon gets it, and it does not start without that Secret. Empty: the daemon publishes no freeze. Never set it for an environment that is not production
+  mnemonicSecret: ""
+  ## @param killSwitch.algodTokenSecret Name of a Secret with the key `KILL_SWITCH_ALGOD_TOKEN`, for a `KILL_SWITCH_ALGOD_URL` that wants a token. Only the daemon gets it. The Secret may be missing
+  algodTokenSecret: ""
+
+## @section Database migration
+migration:
+  ## @param migration.enabled Run `python -m alembic upgrade head` with the new API image before every upgrade (a Helm `pre-upgrade` hook: the new API and daemon start only after it succeeded). A first install runs no job when the release has its own PostgreSQL (the daemon creates the schema when it starts); with `postgres.enabled=false` the job runs before the install too
+  enabled: true
+  ## @param migration.activeDeadlineSeconds Time the migration job may take. Give `helm upgrade` a `--timeout` that is longer
+  activeDeadlineSeconds: 1800
+  resources:
+    requests:
+      ## @param migration.resources.requests.cpu CPU request of the migration job
+      cpu: "200m"
+      ## @param migration.resources.requests.memory Memory request of the migration job
+      memory: "256Mi"
+    limits:
+      ## @param migration.resources.limits.cpu CPU limit of the migration job
+      cpu: "1"
+      ## @param migration.resources.limits.memory Memory limit of the migration job (bounded, so that an index build cannot take the memory of the node that also runs PostgreSQL)
+      memory: "1Gi"
+
+## @section PostgreSQL
+postgres:
+  ## @param postgres.enabled Run a PostgreSQL in the release (false: `DATABASE_URL` of the Secret points to your own, which the daemon must be allowed to reach in `networkPolicy.extraDaemonEgress`)
+  enabled: true
+  image:
+    ## @param postgres.image.repository PostgreSQL image repository
+    repository: "postgres"
+    ## @param postgres.image.tag PostgreSQL image tag, as a string (`--set-string`, or quoted in a values file). A new major version is never a plain upgrade: the image refuses to start on the data of the older one (README.md, "PostgreSQL major version")
+    tag: "19"
+    ## @param postgres.image.digest PostgreSQL image digest (pins the tag, and wins over it: change or empty it together with the tag)
+    digest: "sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e"
+    ## @param postgres.image.pullPolicy PostgreSQL image pull policy
+    pullPolicy: "IfNotPresent"
+  ## @param postgres.maxConnections `max_connections` of PostgreSQL. The pools of the API pods and the daemon are sized against 100
+  maxConnections: 100
+  resources:
+    requests:
+      ## @param postgres.resources.requests.cpu CPU request of PostgreSQL
+      cpu: "250m"
+      ## @param postgres.resources.requests.memory Memory request of PostgreSQL
+      memory: "256Mi"
+    limits:
+      ## @param postgres.resources.limits.cpu CPU limit of PostgreSQL
+      cpu: "2"
+      ## @param postgres.resources.limits.memory Memory limit of PostgreSQL
+      memory: "1024Mi"
+  persistence:
+    ## @param postgres.persistence.existingClaim Use this PersistentVolumeClaim for the data instead of creating one
+    existingClaim: ""
+    ## @param postgres.persistence.storageClassName Storage class of the created claim (empty: the default class of the cluster, or no class when `volumeName` is set)
+    storageClassName: ""
+    ## @param postgres.persistence.volumeName Bind the created claim to this PersistentVolume, one that a cluster admin created (empty: the storage class provides one)
+    volumeName: ""
+    ## @param postgres.persistence.size Size of the created claim
+    size: "20Gi"
+
+## @section Pods
+## @param podAnnotations Annotations of the API and daemon pods
+podAnnotations: {}
+## @param nodeSelector Node selector of all pods
+nodeSelector: {}
+## @param tolerations Tolerations of all pods
+tolerations: []
+## @param affinity Affinity of all pods
+affinity: {}
+
+## @section Service and Ingress
+service:
+  ## @param service.port Port of the API Service (the pods listen on 8000)
+  port: 80
+
+ingress:
+  ## @param ingress.enabled Create an Ingress for the API and the web interface
+  enabled: false
+  ## @param ingress.className Ingress class (`nginx`, `cilium`, ...). Empty: the default class of the cluster
+  className: ""
+  ## @param ingress.host Host name of the explorer. Required when the Ingress is enabled
+  host: ""
+  ## @param ingress.annotations Annotations of the Ingress, for example `cert-manager.io/cluster-issuer: letsencrypt` and the rate limits of your ingress controller
+  annotations: {}
+  tls:
+    ## @param ingress.tls.enabled Serve the host over TLS
+    enabled: true
+    ## @param ingress.tls.secretName Secret of the certificate (written by cert-manager when the annotation above names an issuer). Empty: `<full name>-tls`
+    secretName: ""
+  admin:
+    ## @param ingress.admin.blocked Keep the admin API (`/api/admin`) off the Ingress: the path is routed to a Service without endpoints and answers 503 (checked with ingress-nginx and Cilium; README.md, "Admin API"). Reach the admin API with `kubectl port-forward`. false: the path gets an Ingress of its own with `ingress.admin.annotations`, for ingress-nginx (README.md, "Admin API")
+    blocked: true
+    ## @param ingress.admin.annotations Annotations of the Ingress of the admin API when it is not blocked. Restrict it there, for example `nginx.ingress.kubernetes.io/whitelist-source-range`; without a restriction the admin API is protected by its key only
+    annotations: {}
+
+## @section Network policy
+networkPolicy:
+  ## @param networkPolicy.enabled Create NetworkPolicies for the pods of the release: PostgreSQL accepts its own API, daemon and migration pods only, the API accepts the ingress controller on 8000 and the monitoring on 9100, nothing connects to the daemon. Needs a network plugin that enforces them
+  enabled: true
+  ## @param networkPolicy.ingressNamespace Namespace of your ingress controller: its pods may connect to the API on port 8000 (empty: no namespace)
+  ingressNamespace: "ingress-nginx"
+  ## @param networkPolicy.extraApiFrom More peers that may connect to the API on port 8000 (list of NetworkPolicyPeer)
+  extraApiFrom: []
+  ## @param networkPolicy.metricsNamespace Namespace of your Prometheus: its pods may read the metrics of the API pods on port 9100, which is in no Service and in no Ingress (empty: nobody)
+  metricsNamespace: "monitoring"
+  ## @param networkPolicy.restrictDaemonEgress Let the daemon (the pod that may hold the kill switch key) connect only to DNS, the PostgreSQL of the release and port 443 of any address. Every endpoint of `config` and of the Secret must then be https on port 443
+  restrictDaemonEgress: true
+  ## @param networkPolicy.extraDaemonEgress More egress rules of the daemon (list of NetworkPolicyEgressRule), for example your own PostgreSQL or an endpoint on another port
+  extraDaemonEgress: []
