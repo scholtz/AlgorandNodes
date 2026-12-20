@@ -1,0 +1,113 @@
+{{- if .Values.redis.enabled }}
+{{- $fullname := include "aramid-soldier.fullname" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-redis
+  labels:
+    {{- include "aramid-soldier.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  # one Redis on a ReadWriteOnce volume: stop the old pod before the new one starts
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "aramid-soldier.redisSelector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "aramid-soldier.labels" . | nindent 8 }}
+        app.kubernetes.io/component: redis
+    spec:
+      serviceAccountName: {{ $fullname }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        # user `redis` of the official alpine image
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: {{ include "aramid-soldier.redisImage" . }}
+          imagePullPolicy: {{ .Values.redis.image.pullPolicy }}
+          # the configuration is passed on stdin, so the password is neither in a file of the volume
+          # nor on the command line; AOF (fsync every second) next to the RDB snapshots
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              exec redis-server - <<EOF
+              requirepass ${REDIS_PASSWORD}
+              appendonly yes
+              appendfsync everysec
+              dir /data
+              EOF
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "aramid-soldier.redisSecret" . }}
+                  key: {{ .Values.redis.auth.key | default "password" }}
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            exec:
+              command: ["/bin/sh", "-c", "REDISCLI_AUTH=\"$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["/bin/sh", "-c", "REDISCLI_AUTH=\"$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 5
+          securityContext:
+            {{- include "aramid-soldier.containerSecurityContext" . | nindent 12 }}
+          {{- with .Values.redis.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "aramid-soldier.redisClaim" . }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-redis
+  labels:
+    {{- include "aramid-soldier.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "aramid-soldier.redisSelector" . | nindent 4 }}
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+{{- end }}

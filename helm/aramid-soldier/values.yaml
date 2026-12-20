@@ -1,0 +1,142 @@
+# Default values for aramid-soldier.
+#
+# One release of this chart is one soldier: one pod that holds the soldier's keys. Never run two
+# releases with the same soldier keys (for example a stage and a production release of one soldier):
+# two soldiers on one key sign and send twice. The chart runs exactly one replica and replaces it
+# with the Recreate strategy, so an upgrade never runs the old and the new pod side by side.
+#
+# No secret goes into this file. The soldier configuration (env/*.json), the key of an encrypted
+# secure storage and the Redis password are read from Kubernetes Secrets that you create yourself
+# (README.md, "Secrets").
+
+## @section Soldier image
+image:
+  ## @param image.repository Image repository of the soldier app
+  repository: "scholtz2/aramid-soldier-app"
+  ## @param image.digest Image digest (`sha256:<64 hex>`), required. Take it from the release of the soldier app; tags are never used
+  digest: ""
+  ## @param image.pullPolicy Image pull policy
+  pullPolicy: "IfNotPresent"
+
+## @param imagePullSecrets Image pull secrets (list of `{name: ...}`)
+imagePullSecrets: []
+
+## @param nameOverride Overrides the chart name in the resource names
+nameOverride: ""
+## @param fullnameOverride Overrides the full resource name prefix (default: release name, plus the chart name when the release name does not contain it)
+fullnameOverride: ""
+
+## @section Soldier configuration
+config:
+  ## @param config.existingSecret Name of the Secret that holds the files of `env/` (`app.json`, `redis.json`, `ipfs.json`, `data.json` and, for a plain storage, `secure.json`; optionally the pinned baseline `public-configuration.applied.json`). Required. Every key of the Secret becomes a file in `/usr/src/app/env`, mounted read-only
+  existingSecret: ""
+
+secureConfigKey:
+  ## @param secureConfigKey.existingSecret Secret that holds `SECURE_CONFIG_KEY`, the AES-256-GCM key of an encrypted `env/data.json` (`encryption: aes256GcmKeyEnv`). Keep it in another Secret than `config.existingSecret`. Empty: the variable is not set (a plain storage)
+  existingSecret: ""
+  ## @param secureConfigKey.key Key in that Secret
+  key: "SECURE_CONFIG_KEY"
+
+## @param consoleLogLevel Console log level of the soldier (`fatal`, `error`, `warn`, `info`, `debug`)
+consoleLogLevel: "info"
+
+## @param extraEnv Extra environment variables of the soldier container (list of EnvVar). Never put a secret value here: use `valueFrom.secretKeyRef`
+extraEnv: []
+
+## @section Soldier pod
+## Resources of the soldier container
+resources:
+  requests:
+    ## @param resources.requests.cpu CPU request of the soldier
+    cpu: "250m"
+    ## @param resources.requests.memory Memory request of the soldier
+    memory: "512Mi"
+  limits:
+    ## @param resources.limits.memory Memory limit of the soldier
+    memory: "2Gi"
+
+## @param terminationGracePeriodSeconds Time the soldier gets to stop
+terminationGracePeriodSeconds: 60
+
+readinessProbe:
+  ## @param readinessProbe.initialDelaySeconds Delay before the first check of the ready file
+  initialDelaySeconds: 10
+  ## @param readinessProbe.periodSeconds Period of the check of the ready file
+  periodSeconds: 10
+
+## @param nodeSelector Node selector of the pods
+nodeSelector: {}
+## @param tolerations Tolerations of the pods
+tolerations: []
+## @param affinity Affinity of the pods
+affinity: {}
+
+## @param podAnnotations Annotations of the soldier pod
+podAnnotations: {}
+
+## @section Persistent state of the soldier
+state:
+  ## @param state.existingClaim Use this PersistentVolumeClaim for the state folder instead of creating one
+  existingClaim: ""
+  ## @param state.storageClassName Storage class of the created claim (empty: the default class of the cluster)
+  storageClassName: ""
+  ## @param state.size Size of the created claim
+  size: "1Gi"
+
+## @section Logs
+logs:
+  ## @param logs.persistence Keep the log files (`logs/`) on a PersistentVolumeClaim; false: an emptyDir (the container log stays in Kubernetes either way)
+  persistence: false
+  ## @param logs.existingClaim Use this PersistentVolumeClaim for the logs instead of creating one
+  existingClaim: ""
+  ## @param logs.storageClassName Storage class of the created claim (empty: the default class of the cluster)
+  storageClassName: ""
+  ## @param logs.size Size of the created claim, or the size limit of the emptyDir
+  size: "5Gi"
+
+## @section Redis
+## The soldier does not start without Redis, and Redis holds trusted state (payloads, processed
+## transfers, round cursors, the record of what was signed). It must be persistent (AOF) and
+## protected by a password. Point `url` of `env/redis.json` to it:
+## `redis://:<password>@<fullname>-redis:6379` (README.md).
+redis:
+  ## @param redis.enabled Run a Redis next to the soldier (false: use your own and point `env/redis.json` to it)
+  enabled: true
+  image:
+    ## @param redis.image.repository Redis image repository
+    repository: "redis"
+    ## @param redis.image.tag Redis image tag
+    tag: "8.12.2-alpine"
+    ## @param redis.image.digest Redis image digest (pins the tag)
+    digest: "sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2"
+    ## @param redis.image.pullPolicy Redis image pull policy
+    pullPolicy: "IfNotPresent"
+  auth:
+    ## @param redis.auth.existingSecret Secret that holds the Redis password. Required when redis.enabled. Use a hex password (`openssl rand -hex 32`): it is written into the Redis configuration as it is
+    existingSecret: ""
+    ## @param redis.auth.key Key of the password in that Secret
+    key: "password"
+  persistence:
+    ## @param redis.persistence.existingClaim Use this PersistentVolumeClaim for `/data` instead of creating one
+    existingClaim: ""
+    ## @param redis.persistence.storageClassName Storage class of the created claim (empty: the default class of the cluster)
+    storageClassName: ""
+    ## @param redis.persistence.size Size of the created claim
+    size: "5Gi"
+  ## Resources of the Redis container
+  resources:
+    requests:
+      ## @param redis.resources.requests.cpu CPU request of Redis
+      cpu: "100m"
+      ## @param redis.resources.requests.memory Memory request of Redis
+      memory: "256Mi"
+    limits:
+      ## @param redis.resources.limits.memory Memory limit of Redis
+      memory: "1Gi"
+
+## @section Network policy
+networkPolicy:
+  ## @param networkPolicy.enabled Create NetworkPolicies: no inbound traffic to the soldier, Redis reachable from the soldier pod only. Needs a network plugin that enforces them
+  enabled: true
+  ## @param networkPolicy.soldierEgress Egress rules of the soldier (list of NetworkPolicyEgressRule). Empty: all egress is allowed (the soldier calls algod, indexer, RPC and IPFS endpoints that the chart does not know)
+  soldierEgress: []

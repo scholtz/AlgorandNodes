@@ -130,4 +130,35 @@ if grep -q 'algorand-indexer daemon' <<< "$out"; then
     echo "::error::aramid-indexer: the indexer container must use the image entrypoint by default"
     exit 1
 fi
+# the soldier: an image by digest only, the Secrets named, never more than one replica
+digest="sha256:$(printf 'a%.0s' {1..64})"
+soldier=(--set "image.digest=$digest" --set config.existingSecret=env --set redis.auth.existingSecret=redis)
+render aramid-soldier "${soldier[@]}" --set secureConfigKey.existingSecret=key --set logs.persistence=true \
+    --set 'networkPolicy.soldierEgress[0].ports[0].port=443' --set 'extraEnv[0].name=X' --set 'extraEnv[0].value=y' \
+    --set 'nodeSelector.disk=ssd' --set 'imagePullSecrets[0].name=pull'
+render aramid-soldier "${soldier[@]}" --set redis.enabled=false --set networkPolicy.enabled=false \
+    --set state.existingClaim=mine --set logs.persistence=true --set logs.existingClaim=mylogs
+render aramid-soldier "${soldier[@]}" --set redis.persistence.existingClaim=myredis --set redis.image.digest=
+must_fail "image.digest must be set" aramid-soldier --set config.existingSecret=env --set redis.auth.existingSecret=redis
+must_fail "image.digest must be set" aramid-soldier "${soldier[@]}" --set image.digest=latest
+must_fail "image.digest must be set" aramid-soldier "${soldier[@]}" --set "image.digest=sha256:$(printf 'A%.0s' {1..64})"
+must_fail "config.existingSecret must name" aramid-soldier --set "image.digest=$digest" --set redis.auth.existingSecret=redis
+must_fail "redis.auth.existingSecret must name" aramid-soldier --set "image.digest=$digest" --set config.existingSecret=env
+out=$(helm template test aramid-soldier "${soldier[@]}")
+if ! grep -q "image: scholtz2/aramid-soldier-app@$digest" <<< "$out" || grep -q 'replicas: [^1]' <<< "$out" \
+    || [ "$(grep -c 'type: Recreate' <<< "$out")" != 2 ] || grep -q 'RollingUpdate' <<< "$out"; then
+    echo "::error::aramid-soldier: the soldier must run its image by digest, with one replica and the Recreate strategy"
+    exit 1
+fi
+if ! grep -q 'readOnlyRootFilesystem: true' <<< "$out" || grep -q 'readOnlyRootFilesystem: false' <<< "$out" \
+    || ! grep -q 'automountServiceAccountToken: false' <<< "$out" || grep -q 'kind: Secret' <<< "$out"; then
+    echo "::error::aramid-soldier: every container must be read-only without a service account token, and the chart must create no Secret"
+    exit 1
+fi
+# without a Redis of the chart, nothing waits for it
+out=$(helm template test aramid-soldier "${soldier[@]}" --set redis.enabled=false)
+if grep -q 'wait-for-redis' <<< "$out" || grep -q 'component: redis' <<< "$out"; then
+    echo "::error::aramid-soldier: redis.enabled=false must render no Redis and no wait for it"
+    exit 1
+fi
 echo "all renders as expected"

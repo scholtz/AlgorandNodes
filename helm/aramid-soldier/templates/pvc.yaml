@@ -1,0 +1,62 @@
+{{- $fullname := include "aramid-soldier.fullname" . -}}
+{{- if not .Values.state.existingClaim }}
+# the baseline of the public configuration: a soldier that loses it trusts the next configuration it
+# sees, so the claim is kept when the release is uninstalled
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $fullname }}-state
+  labels:
+    {{- include "aramid-soldier.labels" . | nindent 4 }}
+    app.kubernetes.io/component: soldier
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: ["ReadWriteOnce"]
+  {{- with .Values.state.storageClassName }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.state.size | default "1Gi" }}
+{{- end }}
+{{- if and .Values.logs.persistence (not .Values.logs.existingClaim) }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $fullname }}-logs
+  labels:
+    {{- include "aramid-soldier.labels" . | nindent 4 }}
+    app.kubernetes.io/component: soldier
+spec:
+  accessModes: ["ReadWriteOnce"]
+  {{- with .Values.logs.storageClassName }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.logs.size | default "5Gi" }}
+{{- end }}
+{{- if and .Values.redis.enabled (not .Values.redis.persistence.existingClaim) }}
+---
+# Redis holds the soldier's trusted state (what was signed, processed transfers, cursors): kept when
+# the release is uninstalled
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $fullname }}-redis
+  labels:
+    {{- include "aramid-soldier.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: ["ReadWriteOnce"]
+  {{- with .Values.redis.persistence.storageClassName }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.redis.persistence.size | default "5Gi" }}
+{{- end }}

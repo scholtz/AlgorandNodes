@@ -1,0 +1,48 @@
+{{- if .Values.networkPolicy.enabled }}
+# The soldier serves nothing: no inbound traffic. Its egress is open unless rules are given
+# (networkPolicy.soldierEgress), because the chart does not know the endpoints of its chains.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "aramid-soldier.fullname" . }}
+  labels:
+    {{- include "aramid-soldier.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "aramid-soldier.soldierSelector" . | nindent 6 }}
+  {{- with .Values.networkPolicy.soldierEgress }}
+  policyTypes: ["Ingress", "Egress"]
+  ingress: []
+  egress:
+    {{- toYaml . | nindent 4 }}
+  {{- else }}
+  policyTypes: ["Ingress"]
+  ingress: []
+  {{- end }}
+{{- if .Values.redis.enabled }}
+---
+# Redis holds trusted state: reachable from this release's soldier only
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "aramid-soldier.fullname" . }}-redis
+  labels:
+    {{- include "aramid-soldier.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "aramid-soldier.redisSelector" . | nindent 6 }}
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "aramid-soldier.soldierSelector" . | nindent 14 }}
+      ports:
+        - port: 6379
+          protocol: TCP
+  # Redis calls nobody
+  egress: []
+{{- end }}
+{{- end }}

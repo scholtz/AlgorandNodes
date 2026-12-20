@@ -1,0 +1,310 @@
+{
+    "title": "Chart Values",
+    "type": "object",
+    "properties": {
+        "image": {
+            "type": "object",
+            "properties": {
+                "repository": {
+                    "type": "string",
+                    "description": "Image repository of the soldier app",
+                    "default": "scholtz2/aramid-soldier-app"
+                },
+                "digest": {
+                    "type": "string",
+                    "description": "Image digest (`sha256:<64 hex>`), required. Take it from the release of the soldier app; tags are never used",
+                    "default": ""
+                },
+                "pullPolicy": {
+                    "type": "string",
+                    "description": "Image pull policy",
+                    "default": "IfNotPresent"
+                }
+            }
+        },
+        "imagePullSecrets": {
+            "type": "array",
+            "description": "Image pull secrets (list of `{name: ...}`)",
+            "default": [],
+            "items": {}
+        },
+        "nameOverride": {
+            "type": "string",
+            "description": "Overrides the chart name in the resource names",
+            "default": ""
+        },
+        "fullnameOverride": {
+            "type": "string",
+            "description": "Overrides the full resource name prefix (default: release name, plus the chart name when the release name does not contain it)",
+            "default": ""
+        },
+        "config": {
+            "type": "object",
+            "properties": {
+                "existingSecret": {
+                    "type": "string",
+                    "description": "Name of the Secret that holds the files of `env/` (`app.json`, `redis.json`, `ipfs.json`, `data.json` and, for a plain storage, `secure.json`; optionally the pinned baseline `public-configuration.applied.json`). Required. Every key of the Secret becomes a file in `/usr/src/app/env`, mounted read-only",
+                    "default": ""
+                }
+            }
+        },
+        "secureConfigKey": {
+            "type": "object",
+            "properties": {
+                "existingSecret": {
+                    "type": "string",
+                    "description": "Secret that holds `SECURE_CONFIG_KEY`, the AES-256-GCM key of an encrypted `env/data.json` (`encryption: aes256GcmKeyEnv`). Keep it in another Secret than `config.existingSecret`. Empty: the variable is not set (a plain storage)",
+                    "default": ""
+                },
+                "key": {
+                    "type": "string",
+                    "description": "Key in that Secret",
+                    "default": "SECURE_CONFIG_KEY"
+                }
+            }
+        },
+        "consoleLogLevel": {
+            "type": "string",
+            "description": "Console log level of the soldier (`fatal`, `error`, `warn`, `info`, `debug`)",
+            "default": "info"
+        },
+        "extraEnv": {
+            "type": "array",
+            "description": "Extra environment variables of the soldier container (list of EnvVar). Never put a secret value here: use `valueFrom.secretKeyRef`",
+            "default": [],
+            "items": {}
+        },
+        "resources": {
+            "type": "object",
+            "properties": {
+                "requests": {
+                    "type": "object",
+                    "properties": {
+                        "cpu": {
+                            "type": "string",
+                            "description": "CPU request of the soldier",
+                            "default": "250m"
+                        },
+                        "memory": {
+                            "type": "string",
+                            "description": "Memory request of the soldier",
+                            "default": "512Mi"
+                        }
+                    }
+                },
+                "limits": {
+                    "type": "object",
+                    "properties": {
+                        "memory": {
+                            "type": "string",
+                            "description": "Memory limit of the soldier",
+                            "default": "2Gi"
+                        }
+                    }
+                }
+            }
+        },
+        "terminationGracePeriodSeconds": {
+            "type": "number",
+            "description": "Time the soldier gets to stop",
+            "default": 60
+        },
+        "readinessProbe": {
+            "type": "object",
+            "properties": {
+                "initialDelaySeconds": {
+                    "type": "number",
+                    "description": "Delay before the first check of the ready file",
+                    "default": 10
+                },
+                "periodSeconds": {
+                    "type": "number",
+                    "description": "Period of the check of the ready file",
+                    "default": 10
+                }
+            }
+        },
+        "nodeSelector": {
+            "type": "object",
+            "description": "Node selector of the pods",
+            "default": {}
+        },
+        "tolerations": {
+            "type": "array",
+            "description": "Tolerations of the pods",
+            "default": [],
+            "items": {}
+        },
+        "affinity": {
+            "type": "object",
+            "description": "Affinity of the pods",
+            "default": {}
+        },
+        "podAnnotations": {
+            "type": "object",
+            "description": "Annotations of the soldier pod",
+            "default": {}
+        },
+        "state": {
+            "type": "object",
+            "properties": {
+                "existingClaim": {
+                    "type": "string",
+                    "description": "Use this PersistentVolumeClaim for the state folder instead of creating one",
+                    "default": ""
+                },
+                "storageClassName": {
+                    "type": "string",
+                    "description": "Storage class of the created claim (empty: the default class of the cluster)",
+                    "default": ""
+                },
+                "size": {
+                    "type": "string",
+                    "description": "Size of the created claim",
+                    "default": "1Gi"
+                }
+            }
+        },
+        "logs": {
+            "type": "object",
+            "properties": {
+                "persistence": {
+                    "type": "boolean",
+                    "description": "Keep the log files (`logs/`) on a PersistentVolumeClaim; false: an emptyDir (the container log stays in Kubernetes either way)",
+                    "default": false
+                },
+                "existingClaim": {
+                    "type": "string",
+                    "description": "Use this PersistentVolumeClaim for the logs instead of creating one",
+                    "default": ""
+                },
+                "storageClassName": {
+                    "type": "string",
+                    "description": "Storage class of the created claim (empty: the default class of the cluster)",
+                    "default": ""
+                },
+                "size": {
+                    "type": "string",
+                    "description": "Size of the created claim, or the size limit of the emptyDir",
+                    "default": "5Gi"
+                }
+            }
+        },
+        "redis": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "description": "Run a Redis next to the soldier (false: use your own and point `env/redis.json` to it)",
+                    "default": true
+                },
+                "image": {
+                    "type": "object",
+                    "properties": {
+                        "repository": {
+                            "type": "string",
+                            "description": "Redis image repository",
+                            "default": "redis"
+                        },
+                        "tag": {
+                            "type": "string",
+                            "description": "Redis image tag",
+                            "default": "8.12.2-alpine"
+                        },
+                        "digest": {
+                            "type": "string",
+                            "description": "Redis image digest (pins the tag)",
+                            "default": "sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2"
+                        },
+                        "pullPolicy": {
+                            "type": "string",
+                            "description": "Redis image pull policy",
+                            "default": "IfNotPresent"
+                        }
+                    }
+                },
+                "auth": {
+                    "type": "object",
+                    "properties": {
+                        "existingSecret": {
+                            "type": "string",
+                            "description": "Secret that holds the Redis password. Required when redis.enabled. Use a hex password (`openssl rand -hex 32`): it is written into the Redis configuration as it is",
+                            "default": ""
+                        },
+                        "key": {
+                            "type": "string",
+                            "description": "Key of the password in that Secret",
+                            "default": "password"
+                        }
+                    }
+                },
+                "persistence": {
+                    "type": "object",
+                    "properties": {
+                        "existingClaim": {
+                            "type": "string",
+                            "description": "Use this PersistentVolumeClaim for `/data` instead of creating one",
+                            "default": ""
+                        },
+                        "storageClassName": {
+                            "type": "string",
+                            "description": "Storage class of the created claim (empty: the default class of the cluster)",
+                            "default": ""
+                        },
+                        "size": {
+                            "type": "string",
+                            "description": "Size of the created claim",
+                            "default": "5Gi"
+                        }
+                    }
+                },
+                "resources": {
+                    "type": "object",
+                    "properties": {
+                        "requests": {
+                            "type": "object",
+                            "properties": {
+                                "cpu": {
+                                    "type": "string",
+                                    "description": "CPU request of Redis",
+                                    "default": "100m"
+                                },
+                                "memory": {
+                                    "type": "string",
+                                    "description": "Memory request of Redis",
+                                    "default": "256Mi"
+                                }
+                            }
+                        },
+                        "limits": {
+                            "type": "object",
+                            "properties": {
+                                "memory": {
+                                    "type": "string",
+                                    "description": "Memory limit of Redis",
+                                    "default": "1Gi"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "networkPolicy": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "description": "Create NetworkPolicies: no inbound traffic to the soldier, Redis reachable from the soldier pod only. Needs a network plugin that enforces them",
+                    "default": true
+                },
+                "soldierEgress": {
+                    "type": "array",
+                    "description": "Egress rules of the soldier (list of NetworkPolicyEgressRule). Empty: all egress is allowed (the soldier calls algod, indexer, RPC and IPFS endpoints that the chart does not know)",
+                    "default": [],
+                    "items": {}
+                }
+            }
+        }
+    }
+}

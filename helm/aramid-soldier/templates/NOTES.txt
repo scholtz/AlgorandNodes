@@ -1,0 +1,17 @@
+Aramid soldier {{ include "aramid-soldier.fullname" . }} runs {{ include "aramid-soldier.image" . }}.
+
+This pod holds the soldier keys: one release per soldier, never two releases with the same keys.
+
+Status (READY 1/1 once the soldier has started):
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+  kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "aramid-soldier.fullname" . }} --tail 100
+{{- if .Values.redis.enabled }}
+
+env/redis.json must point to the Redis of this release:
+  {"url": "redis://:<password>@{{ include "aramid-soldier.fullname" . }}-redis:6379"}
+{{- end }}
+
+Kill switch status, from the code of this image:
+  kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "aramid-soldier.fullname" . }} -- pnpm --silent tsx cicd/killSwitch.ts status
+
+New soldier release: helm upgrade with --reuse-values --set image.digest=sha256:<digest of the release>.
