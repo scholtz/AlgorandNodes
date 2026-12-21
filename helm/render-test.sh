@@ -331,4 +331,11 @@ if [ "$(grep -c '^ *- name: [A-Z]*_\(INDEXER\|RPC\)_URLS$' <<< "$out")" != 10 ] 
     echo "::error::aramid-explorer: endpointsSecret must give the API and the daemon the five optional endpoint lists, key by key"
     exit 1
 fi
+for template in api daemon; do
+    out=$(helm template test aramid-explorer "${explorer[@]}" --set endpointsSecret=endpoints -s "templates/$template.yaml")
+    if [ "$(grep -c '^ *- name: [A-Z]*_\(INDEXER\|RPC\)_URLS$' <<< "$out")" != 5 ]; then
+        echo "::error::aramid-explorer: templates/$template.yaml must carry the five endpoint lists"
+        exit 1
+    fi
+done
 echo "all renders as expected"

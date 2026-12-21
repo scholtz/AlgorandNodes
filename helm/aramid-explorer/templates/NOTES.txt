@@ -10,6 +10,12 @@ Status:
 DATABASE_URL of the Secret {{ .Values.existingSecret }} must point to the PostgreSQL of this release:
   postgresql+asyncpg://<user>:<password>@{{ include "aramid-explorer.fullname" . }}-postgres:5432/<database>
 {{- end }}
+{{- if .Values.endpointsSecret }}
+
+The endpoint lists of the chains come from the Secret {{ .Values.endpointsSecret }}. Without it, or without a key, the
+explorer uses the single urls of config. The keys it has (no values):
+  kubectl -n {{ .Release.Namespace }} describe secret {{ .Values.endpointsSecret }}
+{{- end }}
 {{- if .Values.ingress.enabled }}
 
 Served on http{{ if .Values.ingress.tls.enabled }}s{{ end }}://{{ .Values.ingress.host }}

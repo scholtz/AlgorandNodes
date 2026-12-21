@@ -39,14 +39,14 @@ kubectl -n aramid-web create secret generic aramid-explorer-secrets --from-env-f
 
 Create it from a file on a machine you trust and delete the file afterwards. The API and the migration job get all keys; the daemon only `DATABASE_URL` and the provider urls; PostgreSQL only the three `POSTGRES_*` keys. PostgreSQL reads them only when it creates an empty data directory: changing the password later means changing it in the database too.
 
-A second Secret, named in `endpointsSecret`, holds the RPC and indexer endpoints when their urls carry an API key, or when a chain has several of them. Every key is optional; a chain without one uses the `*_INDEXER_URL` / `*_RPC_URL` of `config`:
+A second Secret, named in `endpointsSecret`, holds the RPC and indexer endpoints when their urls carry an API key, or when a chain has several of them. Every key is optional. A list replaces the single url (`*_INDEXER_URL`, `*_RPC_URL`) and the fallbacks (`*_URL_FALLBACK`) of its chain, so name every endpoint to use in it, for the kill switch watchdog also one of a second provider. The five single urls of `config` are required settings of the explorer and stay there next to a list:
 
 | Key | Content |
 |---|---|
 | `ALGORAND_INDEXER_URLS`, `VOI_INDEXER_URLS`, `ARAMID_INDEXER_URLS` | base urls of indexers with the full history, separated by commas |
 | `BASE_RPC_URLS`, `ARBITRUM_RPC_URLS` | JSON-RPC urls, separated by commas |
 
-The explorer checks that every endpoint serves the right chain, tracks its health and changes the active one every 10 minutes (needs an explorer image from 2026-12-21 or newer; older ones ignore the keys). The network policy of the daemon lets it reach https on port 443 only. The pods read the Secret when they start: after a change run `kubectl rollout restart` for the API and the daemon.
+The explorer checks that every endpoint serves the right chain, tracks its health and changes the active one every 10 minutes (an explorer image built before [aramid-bridge#467](https://github.com/AramidFinance/aramid-bridge/issues/467) was solved ignores the keys). The network policy of the daemon lets it reach https on port 443 only. The pods read the Secret when they start: after a change run `kubectl rollout restart` for the API and the daemon.
 
 The kill switch of the explorer (`killSwitch.mnemonicSecret`) signs real freezes of the bridge. Set it for production only, never for a stage release.
 
