@@ -51,6 +51,9 @@ names what is due:
   algod build knows parameters the Aramid versions lack and would read as zero. Nodes on this
   build may refuse valid Aramid blocks or transactions. Generate (step 2); the fix alone is
   possible without a new version.
+- **defined, but this build no longer knows them**: algod removed or renamed a parameter a
+  version sets. The generator stops on these until you have read what replaced it (step 3)
+  and pass `--removed-ok <Name>`.
 - **Algorand has a newer protocol**: a new Aramid version can be proposed.
 
 ## 2. Generate
@@ -79,8 +82,12 @@ python3 consensus/propose-consensus.py --no-new-version --upstream /tmp/protocol
 ```
 
 **Changing or withdrawing a proposal** (the owner decided something else, or a newer algod
-arrived before the upgrade). A proposed version that is in `consensus.json` counts as defined
-and is not changed. Start again from the file before the proposal, which is the
+arrived before the upgrade). A proposed version that is in `consensus.json` counts as defined:
+its values are not changed. A later run can still add to it what a newer algod needs, exactly
+as for the versions on the chain; the run then prints a WARNING, the report lists the
+additions in the "Proposed" section and "Needs algod" moves to the new build. That is a
+changed definition: it is only acceptable while no image or node has the proposed version.
+To change values, start again from the file before the proposal, which is the
 `consensus<N>.json` with the number of the newest version **on the chain** (`consensus3.json`
 for a proposed `/4`): run the "new version" command without the `git mv`. To withdraw, run it
 with `--no-new-version` instead, then remove that `consensus<N>.json` (`git rm`; its content is
@@ -129,16 +136,22 @@ the go-algorand sources at the tag `v<ver>-stable`:
    outputs, or `git diff` `config/consensus.go` between the tags). Find where it is used
    (`git grep <Name>`; `config/consensus.go` including `checkSetAllocBounds`, and the
    `WellFormed` functions). If it limits something an Aramid difference raises, the limit has
-   to follow the Aramid value: add the pair to `LIMIT_PAIRS` and generate again. If it replaces
-   a removed parameter, check that the value of the base expresses what the removed one meant
-   on Aramid (the report flags removed parameters that differed from the base).
-2. **"What changes on the chain with the upgrade"**: for each row, what it does and whether it
+   to follow the Aramid value: add the pair to `LIMIT_PAIRS` and generate again.
+2. **Every parameter algod removed or renamed** that a version of the file sets (the generator
+   stops and names them). Find the commit (`git log -S<Name> -- config/consensus.go`) and what
+   took its place. A renamed parameter is the dangerous case: the version keeps the old name,
+   which the new build ignores, and reads the new name as zero. That is how `/1` and `/2` lost
+   `EnableLedgerDataUpdateRound` and `EnableProperExtraPageAccounting` (report, "Not defined,
+   and left that way"). Add a rename to `RENAMED` in the script so the report shows it, tell
+   the owner, and enter the value under the new name only as the owner's decision. Then
+   `--removed-ok <Name>`.
+3. **"What changes on the chain with the upgrade"**: for each row, what it does and whether it
    meets an Aramid difference (a fee rule and Aramid's payouts, a size rule and Aramid's notes)
    or a transaction pattern of the Aramid bridge. Say so in the pull request, also when the
    answer is "no effect".
-3. **"To decide"** rows (Algorand changed a parameter Aramid sets itself) and rows marked
+4. **"To decide"** rows (Algorand changed a parameter Aramid sets itself) and rows marked
    **check**: these are the owner's decisions. Describe the choice, do not make it.
-4. **A difference that should end or a new one that should start** is the owner's decision too.
+5. **A difference that should end or a new one that should start** is the owner's decision too.
    The generator only carries the existing ones over; the answer goes into `decisions`.
 
 ## 4. Test with the real build
@@ -230,4 +243,7 @@ again (the fix-alone command; the consensus file does not change).
 - Take the algod binary from anywhere but the official release on GitHub that
   `dump-protocols.sh` downloads (its checksum comparison catches a broken download, it does
   not prove where the release came from).
-- Let a file with a proposed version reach a node on an older algod build.
+- Let a file with a proposed version reach a node on an older algod build. This includes
+  images: every versioned build script builds from the same `context-aramid/`, so after a
+  proposal is on `main`, do not rebuild the Aramid image of an older algod version from
+  `main`.

@@ -18,7 +18,17 @@
         "EnableProperExtraPageAccounting",
         "LogicSigMsig"
       ],
-      "check": []
+      "removed": [
+        "CompactCertRounds",
+        "CompactCertSecKQ",
+        "CompactCertTopVoters",
+        "CompactCertVotersLookback",
+        "CompactCertWeightThreshold",
+        "EnableAccountDataResourceSeparation",
+        "EnableBatchVerification",
+        "EnableExtraPagesOnAppUpdate",
+        "EnableFeePooling"
+      ]
     },
     "aramidmain-v1.0/2": {
       "base": "https://github.com/algorandfoundation/specs/tree/925a46433742afb0b51bb939354bd907fa88bf95",
@@ -35,7 +45,12 @@
         "EnableProperExtraPageAccounting",
         "LogicSigMsig"
       ],
-      "check": []
+      "removed": [
+        "EnableAccountDataResourceSeparation",
+        "EnableExtraPagesOnAppUpdate",
+        "EnableFeePooling",
+        "EnableOnlineAccountCatchpoints"
+      ]
     },
     "aramidmain-v1.0/3": {
       "base": "https://github.com/algorandfoundation/specs/tree/953304de35264fc3ef91bcd05c123242015eeaed",
@@ -48,7 +63,9 @@
         "MaxAbsoluteTxnNoteBytes"
       ],
       "zero": [],
-      "check": []
+      "removed": [
+        "EnableLogicSigSizePooling"
+      ]
     },
     "aramidmain-v1.0/4": {
       "base": "https://github.com/algorandfoundation/specs/tree/73c43b4a9699390884c51e2a9598d49e28373d10",
@@ -57,7 +74,7 @@
       "state": "proposed",
       "added": [],
       "zero": [],
-      "check": []
+      "removed": []
     }
   }
 }

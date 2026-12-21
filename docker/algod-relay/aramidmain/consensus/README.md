@@ -59,7 +59,7 @@ Every parameter that algod reads differently in `aramidmain-v1.0/4` than in `ara
 
 ## Versions on the chain
 
-These versions are kept as they were: no value is changed and none is removed. The only additions are the parameters listed as "added by the generator": hard limits that algod introduced later and reads as zero when they are missing, written with the value that keeps the version's rules as they were. The newest version also gets the approval of the proposed upgrade.
+These versions are kept as they were: no value is changed and none is removed. The only additions are the parameters listed as "added by the generator": parameters that algod introduced later and reads as zero when they are missing, which would change the version's rules (so far the hard limits of algod 5), written with the value that keeps the rules as they were. The newest version also gets the approval of the proposed upgrade.
 
 ### `aramidmain-v1.0/1`
 
@@ -79,16 +79,16 @@ Added by the generator (not defined before):
 | `MaxAbsoluteTotalArgLen` | `2048` | `2048` |
 | `MaxAbsoluteTxnNoteBytes` | `131072` | `1024` |
 
-Not defined, and left that way: the file never had them, the nodes read them as zero, although the base has a value. Whether the base value would be the right one is a separate question:
+Not defined, and left that way: the nodes read them as zero, although the base has a value. Whether the base value would be the right one is the owner's decision (`decisions`):
 
-| Parameter | Read as | Algorand base |
-|---|---|---|
-| `AgreementDeadlineTimeoutPeriod0` | `0` | `17000000000` |
-| `EnableLedgerDataUpdateRound` | `false` | `true` |
-| `EnableProperExtraPageAccounting` | `false` | `true` |
-| `LogicSigMsig` | `false` | `true` |
+| Parameter | Read as | Algorand base | Note |
+|---|---|---|---|
+| `AgreementDeadlineTimeoutPeriod0` | `0` | `17000000000` |  |
+| `EnableLedgerDataUpdateRound` | `false` | `true` | algod renamed `EnableAccountDataResourceSeparation` to this; the version sets the old name to `true`, which current builds ignore |
+| `EnableProperExtraPageAccounting` | `false` | `true` | algod renamed `EnableExtraPagesOnAppUpdate` to this; the version sets the old name to `true`, which current builds ignore |
+| `LogicSigMsig` | `false` | `true` |  |
 
-Defined in the file but unknown to algod 5.1.2 (removed from algod; kept, an older build still reads them):
+Defined in the file but unknown to algod 5.1.2 (removed or renamed in algod; kept, an older build still reads them):
 
 | Parameter | Value | Note |
 |---|---|---|
@@ -98,8 +98,8 @@ Defined in the file but unknown to algod 5.1.2 (removed from algod; kept, an old
 | `CompactCertVotersLookback` | `0` |  |
 | `CompactCertWeightThreshold` | `0` |  |
 | `CompactCertSecKQ` | `0` |  |
-| `EnableExtraPagesOnAppUpdate` | `true` |  |
-| `EnableAccountDataResourceSeparation` | `true` |  |
+| `EnableExtraPagesOnAppUpdate` | `true` | renamed in algod to `EnableProperExtraPageAccounting` |
+| `EnableAccountDataResourceSeparation` | `true` | renamed in algod to `EnableLedgerDataUpdateRound` |
 | `EnableBatchVerification` | `true` |  |
 
 ### `aramidmain-v1.0/2`
@@ -136,21 +136,21 @@ Added by the generator (not defined before):
 | `MaxAbsoluteTotalArgLen` | `2048` | `2048` |
 | `MaxAbsoluteTxnNoteBytes` | `131072` | `1024` |
 
-Not defined, and left that way: the file never had them, the nodes read them as zero, although the base has a value. Whether the base value would be the right one is a separate question:
+Not defined, and left that way: the nodes read them as zero, although the base has a value. Whether the base value would be the right one is the owner's decision (`decisions`):
 
-| Parameter | Read as | Algorand base |
-|---|---|---|
-| `EnableLedgerDataUpdateRound` | `false` | `true` |
-| `EnableProperExtraPageAccounting` | `false` | `true` |
-| `LogicSigMsig` | `false` | `true` |
+| Parameter | Read as | Algorand base | Note |
+|---|---|---|---|
+| `EnableLedgerDataUpdateRound` | `false` | `true` | algod renamed `EnableAccountDataResourceSeparation` to this; the version sets the old name to `true`, which current builds ignore |
+| `EnableProperExtraPageAccounting` | `false` | `true` | algod renamed `EnableExtraPagesOnAppUpdate` to this; the version sets the old name to `true`, which current builds ignore |
+| `LogicSigMsig` | `false` | `true` |  |
 
-Defined in the file but unknown to algod 5.1.2 (removed from algod; kept, an older build still reads them):
+Defined in the file but unknown to algod 5.1.2 (removed or renamed in algod; kept, an older build still reads them):
 
 | Parameter | Value | Note |
 |---|---|---|
 | `EnableFeePooling` | `true` |  |
-| `EnableExtraPagesOnAppUpdate` | `true` |  |
-| `EnableAccountDataResourceSeparation` | `true` |  |
+| `EnableExtraPagesOnAppUpdate` | `true` | renamed in algod to `EnableProperExtraPageAccounting` |
+| `EnableAccountDataResourceSeparation` | `true` | renamed in algod to `EnableLedgerDataUpdateRound` |
 | `EnableOnlineAccountCatchpoints` | `true` |  |
 
 ### `aramidmain-v1.0/3`
@@ -180,7 +180,7 @@ Added by the generator (not defined before):
 | `MaxAbsoluteTotalArgLen` | `2048` | `2048` |
 | `MaxAbsoluteTxnNoteBytes` | `131072` | `1024` |
 
-Defined in the file but unknown to algod 5.1.2 (removed from algod; kept, an older build still reads them):
+Defined in the file but unknown to algod 5.1.2 (removed or renamed in algod; kept, an older build still reads them):
 
 | Parameter | Value | Note |
 |---|---|---|
