@@ -23,7 +23,7 @@ Everything is in `docker/algod-relay/aramidmain/consensus/`:
 |---|---|
 | `dump-protocols.sh` | prints the built-in protocols of an official algod release (`goal protocols`) |
 | `propose-consensus.py` | the check and the generator; its header states the rules |
-| `lineage.json` | per Aramid version its base, the algod build it needs and its state (`proposed` / `on-chain`); the algod build the file was last generated for; the owner's `decisions` |
+| `lineage.json` | per Aramid version its base, the algod build it needs and its state (`proposed` / `on-chain`); `algod`, the build `consensus.json` was generated for; `reference`, the build the file before the newest version (`consensus<N>.json`) works with; the owner's `decisions` |
 | `README.md` | generated report: every difference of every version, and what a proposed upgrade changes |
 
 In `context-aramid/`, `consensus.json` is the file in use and `consensus<N>.json` is the file
@@ -48,7 +48,12 @@ Exit 0 and "Nothing to do": stop here and say so. Exit 1 names what is due:
 
 ## 2. Generate
 
-`ref` is the `algod` value of `lineage.json` (the build the current file was generated for).
+`ref` is the build the file you generate **from** works with. `lineage.json` names it:
+`algod` when you start from `consensus.json` (a new version, the fix alone), `reference` when
+you start again from `consensus<N>.json` (changing a proposal). The generator refuses the build
+it is generating for as reference, but any other wrong build it cannot detect: with a wrong
+reference a missing parameter is written as zero instead of the base value, or the other way
+round.
 
 **A new version.** `N` is the number of the newest version in the current file, and the label
 is the name of the new base in `protocol/consensus.go` of go-algorand (`ConsensusV43` is
@@ -78,10 +83,11 @@ python3 consensus/propose-consensus.py --no-new-version --upstream /tmp/protocol
 
 **Changing a proposal** (the owner decided something else, or a newer algod arrived before the
 upgrade): a proposed version that is in `consensus.json` counts as defined and is not changed.
-Generate again from the file before the proposal: keep
-`consensus<N>.json`, and run the "new version" command without the `git mv`. This is allowed
-only while no image or node has the proposed version; afterwards the change is a further
-version.
+Generate again from the file before the proposal: keep `consensus<N>.json`, and run the "new
+version" command without the `git mv` and with `ref` = `reference` of `lineage.json`. This is
+allowed only while no image or node has the proposed version; afterwards the change is a
+further version. To withdraw a proposal, do the same with `--no-new-version` (the fix alone,
+written over `consensus.json`).
 
 What the generator guarantees (and asserts on its result):
 
@@ -106,9 +112,10 @@ What the generator guarantees (and asserts on its result):
 ```
 
 A decision can set any parameter of the version being proposed, and for a version already in
-the file only a parameter the file does not define. The report lists every decision next to
-what the rules would have given. Write a decision only after the owner made it in the
-conversation.
+the file only a parameter the file does not define. Names and value types are checked against
+the algod build; a decision that puts a hard limit below its limit is refused. The report
+lists every decision next to what the rules would have given. Write a decision only after the
+owner made it in the conversation.
 
 ## 3. Read what the generator cannot know
 
@@ -167,13 +174,15 @@ follows the usual rule of `AGENTS.md`.
 
 ## Who may get the file
 
-**A file with a proposed version must only reach block-proposing nodes on the algod build the
-version was made for, or a later one** ("Needs algod" in the report). An older build does not
-reject the name: it loads the version without the parameters it does not know, counts it as
-supported, votes for it and after the upgrade runs it with other rules than the newer builds.
-That is the same chain split as two definitions under one name. So before the vote may start,
-every participation node runs the new build; if that cannot be said for certain, ship the fix
-alone first and propose the version later.
+**A file with a proposed version must only reach nodes on the algod build the version was
+made for, or a later one** ("Needs algod" in the report): the file and the build go together,
+on relays and followers too. An older build does not reject the name: it loads the version
+without the parameters it does not know and counts it as supported. If it proposes blocks it
+votes for the upgrade, and after the upgrade any older node runs the version with other rules
+than the newer builds instead of stopping: it stalls on the first block that uses something
+new, or, with enough stake behind old builds, splits the chain like two definitions under one
+name. So before the vote may start, every participation node runs the new build; if that
+cannot be said for certain, ship the fix alone first and propose the version later.
 
 After the owner agreed, and only then, the file goes to its other copies. They are all in this
 repository (`git ls-files | grep consensus`):
@@ -187,12 +196,18 @@ repository (`git ls-files | grep consensus`):
   file (put into the volume, or a change of the start script), otherwise they neither vote nor
   survive the upgrade round.
 - `docker/indexer/aramidmain/context-indexer/` and `context-conduit/` (also their
-  `genesis/aramidmain/` copies) and `docker/indexer/mainnet/context-indexer/genesis/aramidmain/`.
+  `genesis/aramidmain/` copies), `docker/indexer/mainnet/context-indexer/genesis/aramidmain/`
+  and `kubernetes/indexer/aramid-indexer/de-2-aramid-indexer/conduit/consensus.json`.
   Indexer and conduit read the file with their own, older copy of the consensus code: test
   them with it before the upgrade.
+- Not a copy but a second reader: on `s-01-de` conduit takes `consensus.json` out of the
+  **node image** with an init container (`kubernetes/indexer/aramid-indexer/s-01-de/i1.yaml`).
+  There conduit gets the new file as soon as the pinned node image tag moves to an image built
+  after the merge, without a further decision: test conduit with the file before that tag
+  moves.
 
 Nodes that do not have the new version by the upgrade round stop there, so every operator
-needs the new file first. When the upgrade round has passed, set the version's `state` in
+needs the new file, on the build it needs, first. When the upgrade round has passed, set the version's `state` in
 `lineage.json` to `on-chain` (the one hand edit) and regenerate the report.
 
 ## Never

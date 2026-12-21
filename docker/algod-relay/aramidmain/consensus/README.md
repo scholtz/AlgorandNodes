@@ -15,38 +15,31 @@ The Aramid chain runs on unmodified algod. Its protocols are defined in `../cont
 
 Files in `../context-aramid/`: `consensus.json` is the current file, `consensus<N>.json` the file as it was when `/<N>` was the newest version.
 
-**`aramidmain-v1.0/4` is proposed, not on the chain.** Its definition is not final until the owner agreed to it. A node that proposes blocks with this file votes for the upgrade, and after the upgrade a node without `aramidmain-v1.0/4` stops. The file must not reach a block-proposing node on a build older than algod 5.1.2: an older build accepts the name too, votes for it, and would run the version with other rules than the newer builds.
+**`aramidmain-v1.0/4` is proposed, not on the chain.** Its definition is not final until the owner agreed to it. A node that proposes blocks with this file votes for the upgrade, and after the upgrade a node without `aramidmain-v1.0/4` stops. **Every node that gets this file must run algod 5.1.2 or later**, relays and followers too: an older build does not reject the name. One that proposes blocks votes for it, and any older node runs the version after the upgrade with other rules than the newer builds instead of stopping.
 
 ## Proposed: `aramidmain-v1.0/4`
 
-Base: v43 (`73c43b4a`), the newest protocol of algod 5.1.2. `aramidmain-v1.0/3` approves the upgrade with a delay of 1000 rounds after the vote passed.
+Base: v43 (`73c43b4a`). `aramidmain-v1.0/3` approves the upgrade with a delay of 1000 rounds after the vote passed.
 
 ### Differences from the base
 
-Carried over from `aramidmain-v1.0/3` (its differences from its own base).
-
-| Parameter | Aramid | Algorand base |
-|---|---|---|
-| `UpgradeVoteRounds` | `1000` | `10000` |
-| `UpgradeThreshold` | `900` | `9000` |
-| `MinUpgradeWaitRounds` | `1000` | `10000` |
-| `MaxTxnNoteBytes` | `131072` | `1024` |
-| `NumProposers` | `4` | `20` |
-| `Payouts.GoOnlineFee` | `1000` | `2000000` |
-| `Payouts.Percent` | `90` | `50` |
-| `Payouts.MinBalance` | `1000` | `30000000000` |
-| `Bonus.BaseAmount` | `0` | `10000000` |
-| `Bonus.DecayInterval` | `0` | `1000000` |
-
-Hard limits raised to the limit they belong to, so that what is valid on Aramid today stays valid:
-
-| Parameter | Aramid | Algorand base | Follows |
+| Parameter | Aramid | Algorand base | Why |
 |---|---|---|---|
-| `MaxAbsoluteTxnNoteBytes` | `131072` | `4096` | `MaxTxnNoteBytes` |
+| `UpgradeVoteRounds` | `1000` | `10000` | carried over from `aramidmain-v1.0/3` |
+| `UpgradeThreshold` | `900` | `9000` | carried over from `aramidmain-v1.0/3` |
+| `MinUpgradeWaitRounds` | `1000` | `10000` | carried over from `aramidmain-v1.0/3` |
+| `MaxTxnNoteBytes` | `131072` | `1024` | carried over from `aramidmain-v1.0/3` |
+| `NumProposers` | `4` | `20` | carried over from `aramidmain-v1.0/3` |
+| `Payouts.GoOnlineFee` | `1000` | `2000000` | carried over from `aramidmain-v1.0/3` |
+| `Payouts.MinBalance` | `1000` | `30000000000` | carried over from `aramidmain-v1.0/3` |
+| `Payouts.Percent` | `90` | `50` | carried over from `aramidmain-v1.0/3` |
+| `Bonus.BaseAmount` | `0` | `10000000` | carried over from `aramidmain-v1.0/3` |
+| `Bonus.DecayInterval` | `0` | `1000000` | carried over from `aramidmain-v1.0/3` |
+| `MaxAbsoluteTxnNoteBytes` | `131072` | `4096` | follows `MaxTxnNoteBytes` |
 
 ### What changes on the chain with the upgrade
 
-Every parameter with another value in `aramidmain-v1.0/4` than in `aramidmain-v1.0/3`: what Algorand changed between the two bases.
+Every parameter with another value in `aramidmain-v1.0/4` than in `aramidmain-v1.0/3`.
 
 | Parameter | `aramidmain-v1.0/3` | `aramidmain-v1.0/4` |
 |---|---|---|
