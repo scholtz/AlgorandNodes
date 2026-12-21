@@ -23,7 +23,7 @@ Everything is in `docker/algod-relay/aramidmain/consensus/`:
 |---|---|
 | `dump-protocols.sh` | prints the built-in protocols of an official algod release (`goal protocols`) |
 | `propose-consensus.py` | the check and the generator; its header states the rules |
-| `lineage.json` | the base of every Aramid version, and the algod build the file was last generated for |
+| `lineage.json` | per Aramid version its base, the algod build it needs and its state (`proposed` / `on-chain`); the algod build the file was last generated for; the owner's `decisions` |
 | `README.md` | generated report: every difference of every version, and what a proposed upgrade changes |
 
 In `context-aramid/`, `consensus.json` is the file in use and `consensus<N>.json` is the file
@@ -48,9 +48,11 @@ Exit 0 and "Nothing to do": stop here and say so. Exit 1 names what is due:
 
 ## 2. Generate
 
-`N` is the number of the newest version in the current file, `ref` the `algod` value of
-`lineage.json` (the build the current file was generated for), and the label is the name of
-the new base in `protocol/consensus.go` of go-algorand (`ConsensusV43` is `v43`).
+`ref` is the `algod` value of `lineage.json` (the build the current file was generated for).
+
+**A new version.** `N` is the number of the newest version in the current file, and the label
+is the name of the new base in `protocol/consensus.go` of go-algorand (`ConsensusV43` is
+`v43`). The current file becomes `consensus<N>.json` first:
 
 ```bash
 git mv context-aramid/consensus.json context-aramid/consensus$N.json
@@ -62,6 +64,25 @@ python3 consensus/propose-consensus.py --upstream /tmp/protocols-$ver.json --alg
   --out context-aramid/consensus.json --lineage-out consensus/lineage.json --report consensus/README.md
 ```
 
+**The fix alone** (`--no-new-version`: complete the versions of the file, propose nothing). No
+file is renamed, the newest version stays the same:
+
+```bash
+bash consensus/dump-protocols.sh "$ref" > /tmp/protocols-$ref.json
+python3 consensus/propose-consensus.py --no-new-version --upstream /tmp/protocols-$ver.json \
+  --algod-version "$ver" --reference /tmp/protocols-$ref.json --reference-version "$ref" \
+  --current context-aramid/consensus.json --lineage consensus/lineage.json \
+  --out /tmp/consensus.json --lineage-out consensus/lineage.json --report consensus/README.md \
+  && mv /tmp/consensus.json context-aramid/consensus.json
+```
+
+**Changing a proposal** (the owner decided something else, or a newer algod arrived before the
+upgrade): a proposed version that is in `consensus.json` counts as defined and is not changed.
+Generate again from the file before the proposal: keep
+`consensus<N>.json`, and run the "new version" command without the `git mv`. This is allowed
+only while no image or node has the proposed version; afterwards the change is a further
+version.
+
 What the generator guarantees (and asserts on its result):
 
 - No value an existing version defines changes, and nothing is removed. Only the newest
@@ -70,9 +91,24 @@ What the generator guarantees (and asserts on its result):
   build (algod's own way of keeping an old protocol unchanged), or with zero when the reference
   build already knew it, because that is what the nodes have been running with.
 - A hard limit is never below the limit it belongs to (`LIMIT_PAIRS` in the script).
+- A hard limit is added with the value of the base, never with zero, and an existing value is
+  never raised: a hard limit the file defines too low stops the generator.
 - The proposed version is the newest Algorand protocol plus the differences of the newest
   Aramid version from its own base. Its name is the next number. The upgrade delay is the one
-  of the previous upgrade unless `--upgrade-delay` says otherwise.
+  of the previous upgrade unless `--upgrade-delay` says otherwise; it must lie within
+  `MinUpgradeWaitRounds`..`MaxUpgradeWaitRounds` of the newest version (0 is not "default"
+  here: a node that proposes a block with a delay outside the range stops).
+
+**The owner's decisions** go into `decisions` of `lineage.json`, never into the consensus file:
+
+```json
+"decisions": { "aramidmain-v1.0/4": { "EnforceAuthAddrSenderDiff": false, "Payouts": { "Percent": 80 } } }
+```
+
+A decision can set any parameter of the version being proposed, and for a version already in
+the file only a parameter the file does not define. The report lists every decision next to
+what the rules would have given. Write a decision only after the owner made it in the
+conversation.
 
 ## 3. Read what the generator cannot know
 
@@ -93,7 +129,7 @@ the go-algorand sources at the tag `v<ver>-stable`:
    **check** (a removed parameter differed from the base): these are the owner's decisions.
    Describe the choice, do not make it.
 4. **A difference that should end or a new one that should start** is the owner's decision too.
-   The generator only carries the existing ones over.
+   The generator only carries the existing ones over; the answer goes into `decisions`.
 
 ## 4. Test with the real build
 
@@ -107,8 +143,9 @@ Data directory: `genesis/aramidmain/genesis.json` as `genesis.json`, the generat
 - **Fast catchup** (`goal node catchup <last-catchpoint of a public node>`), then follow the
   tip for some minutes: `goal node status` shows the newest version and
   `Next consensus protocol supported: true`.
-- The same fast catchup with the reference build, when the file may reach nodes that still run
-  it.
+- The same fast catchup with the reference build shows that a relay or follower on the old
+  build still follows the chain with the file. It does not make the file safe for an old build
+  that proposes blocks: see "Who may get the file" below.
 
 Stop the nodes you started and say in the pull request what was run and how far it got. What
 this cannot test is the upgrade itself (the vote and the first block of the new version): say
@@ -128,16 +165,42 @@ relay release builds the file into the Aramid images, and two nodes with differe
 under one name split the chain at the upgrade. A pull request made with `--no-new-version`
 follows the usual rule of `AGENTS.md`.
 
-After the owner agreed, and only then, the file goes to its other copies (`AGENTS.md`,
-"Working notes"): the indexer and conduit contexts in this repository and the participation
-image in `scholtz/AlgorandKMDServer`. The participation nodes are the ones that vote: when
-their image carries the new file, the upgrade vote starts. Nodes that do not have the new
-version by the upgrade round stop there, so every operator needs the new images first.
+## Who may get the file
+
+**A file with a proposed version must only reach block-proposing nodes on the algod build the
+version was made for, or a later one** ("Needs algod" in the report). An older build does not
+reject the name: it loads the version without the parameters it does not know, counts it as
+supported, votes for it and after the upgrade runs it with other rules than the newer builds.
+That is the same chain split as two definitions under one name. So before the vote may start,
+every participation node runs the new build; if that cannot be said for certain, ship the fix
+alone first and propose the version later.
+
+After the owner agreed, and only then, the file goes to its other copies. They are all in this
+repository (`git ls-files | grep consensus`):
+
+- `docker/algod-participation/mainnet/context-kmd/aramid/consensus.json`: the file of the
+  **participation nodes, the ones that vote**. The participation image of
+  `scholtz/AlgorandKMDServer` is built on the image that carries it. Note that
+  `run-participation-aramid*.sh` copy it into the data directory only when the node is new
+  (`genesis.json` missing): **an existing participation node keeps the file of its data
+  volume through an image upgrade.** Say in the pull request how the running nodes get the
+  file (put into the volume, or a change of the start script), otherwise they neither vote nor
+  survive the upgrade round.
+- `docker/indexer/aramidmain/context-indexer/` and `context-conduit/` (also their
+  `genesis/aramidmain/` copies) and `docker/indexer/mainnet/context-indexer/genesis/aramidmain/`.
+  Indexer and conduit read the file with their own, older copy of the consensus code: test
+  them with it before the upgrade.
+
+Nodes that do not have the new version by the upgrade round stop there, so every operator
+needs the new file first. When the upgrade round has passed, set the version's `state` in
+`lineage.json` to `on-chain` (the one hand edit) and regenerate the report.
 
 ## Never
 
 - Edit a `consensus*.json` by hand, or change a value of a version that is on the chain.
 - Rename, renumber or reuse a version name; publish two definitions under one name.
 - Drop an Aramid difference, or add one, without the owner's decision.
-- Take the algod binary from anywhere but the official release that `dump-protocols.sh`
-  verifies.
+- Take the algod binary from anywhere but the official release on GitHub that
+  `dump-protocols.sh` downloads (its checksum comparison catches a broken download, it does
+  not prove where the release came from).
+- Let a file with a proposed version reach a block-proposing node on an older algod build.

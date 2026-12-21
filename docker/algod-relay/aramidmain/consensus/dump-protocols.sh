@@ -4,9 +4,11 @@
 #
 #   dump-protocols.sh <version> > protocols-<version>.json      (version as in 5.1.2)
 #
-# Downloads the release archive of algorand/go-algorand for linux-amd64, compares it with
-# the SHA-256 of the release's hashes file and runs the goal binary of that archive. Nothing
-# is installed and nothing is started. Needs curl, tar and sha256sum on Linux amd64.
+# Downloads the release archive of algorand/go-algorand for linux-amd64 from GitHub, compares
+# it with the SHA-256 of the release's hashes file and runs the goal binary of that archive.
+# The comparison catches a broken download only: the hashes file comes from the same release,
+# so the trust is in that release on GitHub (its signature is not verified here). Nothing is
+# installed and no node is started. Needs curl, tar and sha256sum on Linux amd64.
 set -euo pipefail
 
 ver="${1:-}"

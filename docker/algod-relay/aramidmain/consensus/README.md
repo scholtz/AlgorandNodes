@@ -6,18 +6,20 @@ The Aramid chain runs on unmodified algod. Its protocols are defined in `../cont
 
 ## Versions
 
-| Aramid version | Algorand base | Differences | State |
-|---|---|---|---|
-| `aramidmain-v1.0/1` | v32 (`d5ac876d`) | 1 | on the chain |
-| `aramidmain-v1.0/2` | v39 (`925a4643`) | 17 | on the chain |
-| `aramidmain-v1.0/3` | v41 (`953304de`) | 10 | on the chain |
-| `aramidmain-v1.0/4` | v43 (`73c43b4a`) | 11 | **proposed** |
+| Aramid version | Algorand base | Differences | Needs algod | State |
+|---|---|---|---|---|
+| `aramidmain-v1.0/1` | v32 (`d5ac876d`) | 1 |  | on the chain |
+| `aramidmain-v1.0/2` | v39 (`925a4643`) | 17 |  | on the chain |
+| `aramidmain-v1.0/3` | v41 (`953304de`) | 10 |  | on the chain |
+| `aramidmain-v1.0/4` | v43 (`73c43b4a`) | 11 | 5.1.2 | **proposed** |
 
 Files in `../context-aramid/`: `consensus.json` is the current file, `consensus<N>.json` the file as it was when `/<N>` was the newest version.
 
+**`aramidmain-v1.0/4` is proposed, not on the chain.** Its definition is not final until the owner agreed to it. A node that proposes blocks with this file votes for the upgrade, and after the upgrade a node without `aramidmain-v1.0/4` stops. The file must not reach a block-proposing node on a build older than algod 5.1.2: an older build accepts the name too, votes for it, and would run the version with other rules than the newer builds.
+
 ## Proposed: `aramidmain-v1.0/4`
 
-Base: v43 (`73c43b4a`), the newest protocol of algod 5.1.2. `aramidmain-v1.0/3` approves the upgrade with a delay of 1000 rounds: **a node that proposes blocks with this file votes for the upgrade**, and after the upgrade a node without `aramidmain-v1.0/4` stops.
+Base: v43 (`73c43b4a`), the newest protocol of algod 5.1.2. `aramidmain-v1.0/3` approves the upgrade with a delay of 1000 rounds after the vote passed.
 
 ### Differences from the base
 
@@ -94,7 +96,7 @@ Added as zero although the base has a value: the file never defined them and the
 
 Added as zero or false, missing before and read as such: `AllowZeroLocalAppRef`, `AppForbidLowResources`, `AppSizeUpdates`, `Bonus`, `BoxByteMinBalance`, `BoxFlatMinBalance`, `BytesPerBoxReference`, `CatchpointLookback`, `DeeperBlockHeaderHistory`, `DynamicFilterTimeout`, `EnableAppVersioning`, `EnableBareBudgetError`, `EnableBoxRefNameError`, `EnableCatchpointsWithOnlineAccounts`, `EnableCatchpointsWithSPContexts`, `EnableLogicSigCostPooling`, `EnablePrecheckECDSACurve`, `EnableSha512BlockHash`, `EnforceAuthAddrSenderDiff`, `ExcludeExpiredCirculation`, `Heartbeat`, `LoadTracking`, `LogicSigLMsig`, `MaxAppAccess`, `MaxAppBoxReferences`, `MaxBoxSize`, `Payouts`, `StateProofBlockHashInLightHeader`, `StateProofExcludeTotalWeightWithRewards`, `StateProofInterval`, `StateProofMaxRecoveryIntervals`, `StateProofStrengthTarget`, `StateProofTopVoters`, `StateProofUseTrackerVerification`, `StateProofVotersLookback`, `StateProofWeightThreshold`, `UnfundedSenders`.
 
-Kept although algod 5.1.2 no longer knows them (the file stays valid for older builds):
+Kept although algod 5.1.2 no longer knows them (an older build that loads the file reads this version as before):
 
 | Parameter | Value | Note |
 |---|---|---|
@@ -153,7 +155,7 @@ Added as zero although the base has a value: the file never defined them and the
 
 Added as zero or false, missing before and read as such: `AllowZeroLocalAppRef`, `AppSizeUpdates`, `EnableAppVersioning`, `EnableCatchpointsWithOnlineAccounts`, `EnableSha512BlockHash`, `EnforceAuthAddrSenderDiff`, `Heartbeat`, `LoadTracking`, `LogicSigLMsig`, `MaxAppAccess`.
 
-Kept although algod 5.1.2 no longer knows them (the file stays valid for older builds):
+Kept although algod 5.1.2 no longer knows them (an older build that loads the file reads this version as before):
 
 | Parameter | Value | Note |
 |---|---|---|
@@ -190,7 +192,7 @@ Added, new in algod, value of the base (what algod itself gives the base so that
 
 Added with zero or false, as in the base: `AllowGroupedHeartbeats`, `CloseRequiresBaseMinBalance`, `DiscardFailedInnerClearStateDelta`, `EnablePQSchemeFalcon1024`, `EnableSelectF128`, `EnableSigSchemeEd25519`, `EnableSigSchemeFalcon512`, `EnableSigSchemeLogicSig`, `EnableSigSchemeMLDSA44`, `EnableSigSchemeMLDSA65`, `EnableSigSchemeMLDSA87`, `PerByteTxnSurcharge`, `RequireLogicSigArgAccess`.
 
-Kept although algod 5.1.2 no longer knows them (the file stays valid for older builds):
+Kept although algod 5.1.2 no longer knows them (an older build that loads the file reads this version as before):
 
 | Parameter | Value | Note |
 |---|---|---|
