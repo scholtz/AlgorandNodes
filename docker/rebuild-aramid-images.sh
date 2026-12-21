@@ -55,6 +55,34 @@ for name in sorted(protocols):
     print(f"{name}: proposed for algod {needs}, current version {sys.argv[3]}")
 PY
 
+# A proposed version that an image already distributed is final: nodes that keep the old image
+# (pull policy IfNotPresent) and nodes that pull the new one would run two sets of rules under
+# one name. Both published images of this tag are read; the tag exists, the release made it.
+published=$(mktemp -d)
+trap 'rm -rf "$published"' EXIT
+n=0
+for image in "$relay" "$follow"; do
+    n=$((n + 1))
+    docker pull "$image"
+    docker run --rm --entrypoint cat "$image" consensus.json > "$published/$n.json"
+done
+python3 - "$lineage" "$consensus" "$published/1.json" "$published/2.json" <<'PY'
+import json
+import sys
+
+lineage = json.load(open(sys.argv[1]))["versions"]
+protocols = json.load(open(sys.argv[2]))
+for path in sys.argv[3:]:
+    old = json.load(open(path))
+    for name, entry in sorted(lineage.items()):
+        if entry.get("state") != "proposed" or name not in old:
+            continue
+        if old[name] != protocols.get(name):
+            sys.exit(f"{name} is already in a published image of this tag with another definition: "
+                     "a distributed proposal is not changed, propose the next version instead")
+        print(f"{name}: already published with the same definition")
+PY
+
 # --pull: the mainnet relay image under the relay image as it is on Docker Hub now
 docker build --pull -t "$relay" -f "$baseDir/algod-relay/aramidmain/compose-aramid.dockerfile" \
     --build-arg "ALGO_VER=${ver}-stable" "$baseDir/algod-relay/aramidmain/context-aramid/"
