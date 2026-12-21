@@ -46,7 +46,7 @@ A second, optional Secret, named in `endpointsSecret`, holds the RPC and indexer
 | `ALGORAND_INDEXER_URLS`, `VOI_INDEXER_URLS`, `ARAMID_INDEXER_URLS` | base urls of indexers with the full history, separated by commas; an API key can be part of the path, not a query |
 | `BASE_RPC_URLS`, `ARBITRUM_RPC_URLS` | JSON-RPC urls, separated by commas |
 
-The explorer checks that every endpoint serves the right chain, tracks its health and changes the active one every 10 minutes (an explorer image built before [aramid-bridge#467](https://github.com/AramidFinance/aramid-bridge/issues/467) was solved ignores the keys). The network policy of the daemon lets it reach https on port 443 only. The pods read the Secret when they start: after a change run `kubectl rollout restart` for the API and the daemon. They do not start with an entry that is not such a url; a missing Secret or key is no error, so check with `GET /api/rpc-status` that every endpoint is listed and healthy.
+The explorer checks that every endpoint serves the right chain, tracks its health and changes the active one every 10 minutes (an explorer image built before [aramid-bridge#467](https://github.com/AramidFinance/aramid-bridge/issues/467) was solved ignores the keys). The network policy of the daemon lets it reach https on port 443 only. The pods read the Secret when they start: after a change run `kubectl rollout restart` for the API and the daemon. They do not start with an entry that is not an http(s) url, or with an indexer url that has a query, and the migration job does not check the lists before an upgrade, so check a new list first. An http url or another port is accepted but out of reach of the daemon; a missing Secret or key is no error. After the start, `GET /api/rpc-status` (in images that know the lists) must show every endpoint as healthy.
 
 The kill switch of the explorer (`killSwitch.mnemonicSecret`) signs real freezes of the bridge. Set it for production only, never for a stage release.
 
@@ -118,7 +118,7 @@ With `networkPolicy.enabled` the chart creates NetworkPolicies that select the p
 - PostgreSQL accepts port 5432 from the API, the daemon and the migration job of the release.
 - The API accepts port 8000 from the pods of `networkPolicy.ingressNamespace` (default `ingress-nginx`) and from `networkPolicy.extraApiFrom`, and port 9100 from the pods of `networkPolicy.metricsNamespace` (default `monitoring`).
 - Nothing connects to the daemon or the migration job.
-- The daemon connects only to DNS, PostgreSQL and port 443 of any address (`networkPolicy.restrictDaemonEgress`). Every endpoint in `config` and in the Secret must then be https on port 443; add other targets in `networkPolicy.extraDaemonEgress`.
+- The daemon connects only to DNS, PostgreSQL and port 443 of any address (`networkPolicy.restrictDaemonEgress`). Every endpoint in `config` and in both Secrets must then be https on port 443; add other targets in `networkPolicy.extraDaemonEgress`.
 
 Policies only add permissions to each other. Where the cluster itself allows more (for example all traffic inside a namespace), that still applies. Name the namespace of your ingress controller; a controller that is not a pod of a namespace (Cilium's ingress, for example) is allowed with a policy of the cluster's own kind.
 
