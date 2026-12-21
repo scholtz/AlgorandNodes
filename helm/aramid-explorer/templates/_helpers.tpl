@@ -98,6 +98,20 @@ capabilities:
   drop: ["ALL"]
 {{- end -}}
 
+{{/* The endpoint lists of the chains from endpointsSecret, for the API and the daemon: one variable per known key,
+     so nothing else in that Secret becomes a setting */}}
+{{- define "aramid-explorer.endpointsEnv" -}}
+{{- $secret := .Values.endpointsSecret -}}
+{{- range $key := list "ALGORAND_INDEXER_URLS" "VOI_INDEXER_URLS" "ARAMID_INDEXER_URLS" "BASE_RPC_URLS" "ARBITRUM_RPC_URLS" }}
+- name: {{ $key }}
+  valueFrom:
+    secretKeyRef:
+      name: {{ $secret }}
+      key: {{ $key }}
+      optional: true
+{{- end }}
+{{- end -}}
+
 {{/* nodeSelector, tolerations and affinity of every pod */}}
 {{- define "aramid-explorer.scheduling" -}}
 {{- with .Values.nodeSelector }}

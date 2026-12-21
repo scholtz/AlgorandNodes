@@ -39,6 +39,15 @@ kubectl -n aramid-web create secret generic aramid-explorer-secrets --from-env-f
 
 Create it from a file on a machine you trust and delete the file afterwards. The API and the migration job get all keys; the daemon only `DATABASE_URL` and the provider urls; PostgreSQL only the three `POSTGRES_*` keys. PostgreSQL reads them only when it creates an empty data directory: changing the password later means changing it in the database too.
 
+A second Secret, named in `endpointsSecret`, holds the RPC and indexer endpoints when their urls carry an API key, or when a chain has several of them. Every key is optional; a chain without one uses the `*_INDEXER_URL` / `*_RPC_URL` of `config`:
+
+| Key | Content |
+|---|---|
+| `ALGORAND_INDEXER_URLS`, `VOI_INDEXER_URLS`, `ARAMID_INDEXER_URLS` | base urls of indexers with the full history, separated by commas |
+| `BASE_RPC_URLS`, `ARBITRUM_RPC_URLS` | JSON-RPC urls, separated by commas |
+
+The explorer checks that every endpoint serves the right chain, tracks its health and changes the active one every 10 minutes (needs an explorer image from 2026-12-21 or newer; older ones ignore the keys). The network policy of the daemon lets it reach https on port 443 only. The pods read the Secret when they start: after a change run `kubectl rollout restart` for the API and the daemon.
+
 The kill switch of the explorer (`killSwitch.mnemonicSecret`) signs real freezes of the bridge. Set it for production only, never for a stage release.
 
 ## Install
@@ -68,7 +77,7 @@ ingress:
     cert-manager.io/cluster-issuer: letsencrypt
 EOF
 
-helm upgrade --install aramid-explorer biatec-repo/aramid-explorer --version 1.0.0 --verify --keyring biatec-helm.gpg \
+helm upgrade --install aramid-explorer biatec-repo/aramid-explorer --version 1.1.0 --verify --keyring biatec-helm.gpg \
   --namespace aramid-web --values aramid-explorer-values.yaml \
   --set api.image.digest=sha256:<digest of the API build> --set daemon.image.digest=sha256:<digest of the daemon build> \
   --wait --timeout 40m
@@ -144,6 +153,7 @@ Policies only add permissions to each other. Where the cluster itself allows mor
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | `config`                      | Settings of the explorer that are not secret, as environment variables of the API, the daemon and the migration job (map of name to value; every value is written as a string, a number without an exponent). The chart itself sets `API_HOST` and `API_PORT`. The names are documented in the explorer's README. A change restarts the pods | `{}`  |
 | `existingSecret`              | Name of the Secret with the keys `DATABASE_URL`, `ADMIN_API_KEY`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and, optionally, `ALCHEMY_BASE_URL` and `ALCHEMY_ARBITRUM_URL`. Required (README.md, "Secrets")                                                                                                                        | `""`  |
+| `endpointsSecret`             | Name of a Secret with lists of chain endpoints, for urls that carry an API key: any of the keys `ALGORAND_INDEXER_URLS`, `VOI_INDEXER_URLS`, `ARAMID_INDEXER_URLS`, `BASE_RPC_URLS`, `ARBITRUM_RPC_URLS`. The API and the daemon get them. The Secret and each key may be missing (README.md, "Secrets")                                     | `""`  |
 | `killSwitch.mnemonicSecret`   | Name of a Secret with the key `KILL_SWITCH_ACCOUNT_MNEMONIC`, the signing account of the kill switch. Only the daemon gets it, and it does not start without that Secret. Empty: the daemon publishes no freeze. Never set it for an environment that is not production                                                                      | `""`  |
 | `killSwitch.algodTokenSecret` | Name of a Secret with the key `KILL_SWITCH_ALGOD_TOKEN`, for a `KILL_SWITCH_ALGOD_URL` that wants a token. Only the daemon gets it. The Secret may be missing                                                                                                                                                                                | `""`  |
 

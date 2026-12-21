@@ -51,6 +51,10 @@ spec:
                 name: {{ $fullname }}-config
             - secretRef:
                 name: {{ include "aramid-explorer.secret" . }}
+          {{- if .Values.endpointsSecret }}
+          env:
+            {{- include "aramid-explorer.endpointsEnv" . | nindent 12 }}
+          {{- end }}
           readinessProbe:
             httpGet:
               path: /api/health

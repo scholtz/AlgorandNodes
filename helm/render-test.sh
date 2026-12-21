@@ -320,4 +320,15 @@ if grep -q 'KILL_SWITCH' <<< "$out" || [ "$(grep -c 'secretRef:' <<< "$out")" !=
     echo "::error::aramid-explorer: no kill switch variable unless its Secret is named; only the API and the migration job load the whole Secret"
     exit 1
 fi
+# the endpoint lists: single optional keys of the named Secret, in the API and the daemon only
+if grep -q '_URLS' <<< "$out"; then
+    echo "::error::aramid-explorer: no endpoint list variable unless endpointsSecret is named"
+    exit 1
+fi
+out=$(helm template test aramid-explorer "${explorer[@]}" --set endpointsSecret=endpoints)
+if [ "$(grep -c '^ *- name: [A-Z]*_\(INDEXER\|RPC\)_URLS$' <<< "$out")" != 10 ] || [ "$(grep -A5 '^ *- name: [A-Z]*_\(INDEXER\|RPC\)_URLS$' <<< "$out" | grep -c 'optional: true')" != 10 ] \
+    || [ "$(grep -c '^ *name: endpoints$' <<< "$out")" != 10 ] || [ "$(grep -c 'secretRef:' <<< "$out")" != 2 ]; then
+    echo "::error::aramid-explorer: endpointsSecret must give the API and the daemon the five optional endpoint lists, key by key"
+    exit 1
+fi
 echo "all renders as expected"
