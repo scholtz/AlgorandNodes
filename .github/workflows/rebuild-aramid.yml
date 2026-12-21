@@ -7,7 +7,12 @@ run-name: Rebuild aramid node images${{ inputs.dry_run && ' (dry run)' || '' }}
 # docker/algod-relay/aramidmain/context-aramid/consensus.json: "Release relay" does nothing
 # while the version is unchanged, and forcing it would build every image of every network again.
 # No other image, no manifest, no chart and no commit: nothing but the two tags changes.
-# A node gets the new image when its pod is created again and pulls the tag.
+# The tags move, so who gets the new image depends on the pull policy of the node:
+#   Always        the next start of the container pulls it, also a restart nobody asked for;
+#   IfNotPresent  (default of the aramid-relay chart) a server that already has the tag keeps
+#                 the old image, also for a new pod: pin the digest the run prints
+#                 (tag@sha256:... as the tag value), set the policy to Always, or remove the
+#                 cached image on that server.
 #
 # Required secrets (not needed for a dry run):
 #   DOCKERHUB_USERNAME, DOCKERHUB_TOKEN  Docker Hub account with push access to scholtz2/*

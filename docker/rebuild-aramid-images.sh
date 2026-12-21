@@ -78,3 +78,13 @@ fi
 
 docker push "$relay"
 docker push "$follow"
+
+# The tags moved: a node with the pull policy IfNotPresent that already has the tag keeps the
+# old image. The digests name the new images whatever a server has cached.
+for image in "$relay" "$follow"; do
+    digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$image")
+    echo "pushed $image as $digest"
+    if [ "${GITHUB_STEP_SUMMARY:-}" != "" ]; then
+        echo "- \`$image\` is now \`$digest\`" >> "$GITHUB_STEP_SUMMARY"
+    fi
+done
