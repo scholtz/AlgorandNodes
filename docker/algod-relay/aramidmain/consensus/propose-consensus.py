@@ -14,11 +14,14 @@ Rules (the report README.md says for every value which rule produced it):
 
  1. Nothing an existing Aramid version defines is changed or removed. The only exception is
     ApprovedUpgrades of the newest version, which gets the upgrade to the proposed one.
- 2. A parameter the algod build knows and an existing Aramid version does not define is
-    added: with the value of the version's base when the parameter is new in algod, with
-    zero when --reference (the build the current file is known to work with) already knew
-    it, because that build read the missing parameter as zero. A hard limit of LIMIT_PAIRS
-    always gets the value of the base: zero never was a working value for it.
+ 2. An existing version gets a parameter added only when leaving it out would change how
+    this algod build reads the version: the parameter is new in algod and its value in the
+    version's base is not zero (algod reads a missing parameter as zero). It gets the value
+    of the base. A parameter that an earlier build already knew and the file never defined
+    stays out, also where the base has a value: the nodes have been reading zero, and that
+    is kept. lineage.json lists those ("zero") so that later runs know them; --reference,
+    the build the file is known to work with, is needed once to find them. A hard limit of
+    LIMIT_PAIRS always gets the value of the base: zero never was a working value for it.
  3. A hard limit is never below the limit it belongs to (LIMIT_PAIRS). This is what keeps
     Aramid's large notes valid when algod adds a second limit such as
     MaxAbsoluteTxnNoteBytes. Only a hard limit added by rule 2 or 4 is raised; one that the
@@ -29,12 +32,11 @@ Rules (the report README.md says for every value which rule produced it):
  5. Protocols of the file that are not Aramid's (copies of Algorand's) are kept as they are.
 
 lineage.json
-  "versions"   per Aramid version: its base, the algod build it needs, and its state:
-               "proposed" until its upgrade round has passed, then set to "on-chain" by hand.
-  "algod"      the build consensus.json was generated for: the --reference of the next run
-               that starts from consensus.json.
-  "reference"  the build the file before the newest version (consensus<N>.json) works with:
-               the --reference of a run that starts from that file again.
+  "versions"   per Aramid version: its base, the algod build it needs, its state ("proposed"
+               until its upgrade round has passed, then set to "on-chain" by hand), "added"
+               (parameters this script added to a version of the file) and "zero"
+               (parameters left out although the base has a value, see rule 2).
+  "algod"      the build consensus.json was generated for.
   "decisions"  what the owner decided differently from the rules, per version, for example
                {"aramidmain-v1.0/4": {"SomeParameter": 1, "Payouts": {"Percent": 80}}}.
                A decision can set any parameter of a version this run proposes, and of a
@@ -197,22 +199,47 @@ def newest_upstream(upstream, start):
         seen.add(name)
 
 
-def complete(entry, base, reference_fields, added, prefix=""):
-    """Rule 2: add every parameter of base that entry lacks; describes them in added."""
+def complete(entry, base, reference_fields, left_out, fact, prefix=""):
+    """Rule 2 for one version of the file.
+
+    left_out: the "zero" list of lineage.json, or None when the version has none yet (then
+    reference_fields, the parameter names of the reference build, decide).
+    fact["added"] gets what was written, fact["zero"] what stays out although the base has
+    a value.
+    """
     for key in sorted(base):
-        value = base[key]
-        if key not in entry:
-            known_before = reference_fields is not None and prefix + key in reference_fields
-            if known_before and prefix + key not in HARD_LIMITS:
-                entry[key] = zero(value)
-                source = "zero" if value == zero(value) else "zero-differs"
+        value, dotted = base[key], prefix + key
+        if key == UPGRADES:
+            continue
+        if isinstance(value, dict):
+            had = isinstance(entry.get(key), dict)
+            group = entry[key] if had else {}
+            complete(group, value, reference_fields, left_out, fact, dotted + ".")
+            if not had and group and key not in entry:
+                entry[key] = group
+            continue
+        if key in entry or value == zero(value):
+            continue  # defined, or missing and read as the same zero
+        if dotted not in HARD_LIMITS:
+            if left_out is not None:
+                known_before = dotted in left_out
+            elif reference_fields is None:
+                raise Problem("%s is not defined and lineage.json has no \"zero\" list for "
+                              "this version yet: give --reference, the 'goal protocols' "
+                              "output of the build the file is known to work with" % dotted)
             else:
-                entry[key] = copy.deepcopy(value)
-                source = "base"
-            added.append({"name": prefix + key, "value": entry[key], "source": source,
-                          "base": value})
-        elif isinstance(value, dict) and isinstance(entry[key], dict) and key != UPGRADES:
-            complete(entry[key], value, reference_fields, added, prefix + key + ".")
+                known_before = dotted in reference_fields
+            if known_before:
+                fact["zero"].append(dotted)
+                continue
+        entry[key] = copy.deepcopy(value)
+        fact["added"].append(dotted)
+
+
+def effective(entry, dotted, sample):
+    """The value algod reads: the one of the file, or zero for a missing parameter."""
+    value = lookup(entry, dotted, MISSING)
+    return zero(lookup(sample, dotted)) if value is MISSING else value
 
 
 def field_names(entry, prefix=""):
@@ -224,16 +251,20 @@ def field_names(entry, prefix=""):
     return names
 
 
-def raise_limits(entry, raised, fixed, name):
-    """Rule 3. fixed: names the file or a decision sets; those are never changed."""
+def raise_limits(entry, raised, fixed, name, known):
+    """Rule 3. fixed: names the file or a decision sets; those are never changed.
+    known: parameter names of the algod build; a pair it does not have is skipped."""
     for free, hard in LIMIT_PAIRS:
-        if free in entry and hard in entry and entry[hard] < entry[free]:
+        if free not in known or hard not in known:
+            continue
+        low, high = entry.get(hard, 0), entry.get(free, 0)
+        if low < high:
             if hard in fixed:
                 raise Problem("%s: %s = %s is below %s = %s, and it is set by the file or by "
                               "a decision: nothing of those is changed silently, decide what "
-                              "it should be" % (name, hard, entry[hard], free, entry[free]))
-            raised.append({"name": hard, "from": entry[hard], "to": entry[free], "limit": free})
-            entry[hard] = entry[free]
+                              "it should be" % (name, hard, low, free, high))
+            raised.append(hard)
+            entry[hard] = high
 
 
 def decide(entry, decisions, sample, defined, name):
@@ -259,9 +290,8 @@ def decide(entry, decisions, sample, defined, name):
                               "the file before the proposal (consensus<N>.json)"
                               % (name, dotted, json.dumps(existing), json.dumps(value)))
             continue
-        before = lookup(entry, dotted)
         put(entry, dotted, value)
-        rows.append({"name": dotted, "value": value, "rule": before})
+        rows.append(dotted)
     return rows
 
 
@@ -317,42 +347,25 @@ def build(current, upstream, lineage, reference, args):
         base_name = known[name]["base"]
         base = upstream[base_name]
         entry = proposed[name]
-        fact = {"name": name, "base": base_name, "label": known[name].get("label", ""),
-                "state": known[name].get("state", "on-chain"),
-                "algod": known[name].get("algod", ""),
-                "differences": flat(differences(current[name], base)),
-                "added": [], "raised": [], "obsolete": []}
-        complete(entry, base, reference_fields, fact["added"])
-        if fact["added"]:
-            hint = ("lineage.json names it: \"algod\" when the current file is consensus.json, "
-                    "\"reference\" when it is the file before a proposal (consensus<N>.json)")
-            if reference is None:
-                # without the reference every missing parameter would count as new in algod
-                # and get the value of the base, also where the nodes have been reading zero
-                raise Problem("%s lacks parameters of this algod build: give --reference, the "
-                              "'goal protocols' output of the build the current file works "
-                              "with; %s" % (name, hint))
-            if args.reference_version == args.algod_version:
-                # the opposite mistake: every missing parameter would count as known before
-                # and be written as zero
-                raise Problem("%s lacks parameters of algod %s, so that build cannot be the "
-                              "one the current file works with; %s"
-                              % (name, args.algod_version, hint))
+        fact = {"name": name, "added": [], "zero": [], "raised": [], "obsolete_check": []}
+        left_out = known[name].get("zero")
+        complete(entry, base, reference_fields, left_out, fact)
+        if left_out is None and reference is not None \
+                and args.reference_version == args.algod_version \
+                and (fact["added"] or fact["zero"]):
+            # every missing parameter would count as known before and be left at zero
+            raise Problem("%s lacks parameters of algod %s, so that build cannot be the "
+                          "reference, the build the current file works with"
+                          % (name, args.algod_version))
         fact["decided"] = decide(entry, decisions.get(name, {}), sample, current[name], name)
-        fixed = set(current[name]) | {row["name"] for row in fact["decided"]}
-        raise_limits(entry, fact["raised"], fixed, name)
-        # the report shows what is in the file, also for a parameter changed after it was added
-        for added in fact["added"]:
-            added["value"] = lookup(entry, added["name"])
-        for key in current[name]:
-            if key in upstream_fields:
-                continue
-            item = {"name": key, "value": current[name][key], "state": "ignored-before"}
-            if reference is not None and key in reference_fields:
+        fixed = set(current[name]) | set(fact["decided"])
+        raise_limits(entry, fact["raised"], fixed, name, upstream_fields)
+        if reference is not None:
+            for key in current[name]:
                 ref_base = reference.get(base_name, {})
-                same = key in ref_base and ref_base[key] == current[name][key]
-                item["state"] = "same-as-base" if same else "check"
-            fact["obsolete"].append(item)
+                if key not in upstream_fields and key in reference_fields \
+                        and ref_base.get(key, MISSING) != current[name][key]:
+                    fact["obsolete_check"].append(key)
         facts["versions"].append(fact)
 
     last = order[-1]
@@ -362,12 +375,16 @@ def build(current, upstream, lineage, reference, args):
         raise Problem("--base is not a protocol of this algod build: %s" % new_base_name)
 
     new_lineage = {"algod": args.algod_version,
-                   "reference": lineage.get("reference", ""),
                    "decisions": copy.deepcopy(decisions),
                    # only versions of the result: a withdrawn proposal leaves no trace here
                    "versions": {name: copy.deepcopy(known[name]) for name in order}}
-    for name in order:
-        new_lineage["versions"][name].setdefault("state", "on-chain")
+    for fact in facts["versions"]:
+        record = new_lineage["versions"][fact["name"]]
+        record.setdefault("state", "on-chain")
+        record["added"] = sorted(set(record.get("added", [])) | set(fact["added"])
+                                 | set(fact["raised"]))
+        record["zero"] = sorted(set(record.get("zero", [])) | set(fact["zero"]))
+        record["check"] = sorted(set(record.get("check", [])) | set(fact["obsolete_check"]))
 
     if not args.no_new_version and new_base_name != last_base_name:
         new_name = next_name(last)
@@ -378,7 +395,7 @@ def build(current, upstream, lineage, reference, args):
         new[UPGRADES] = {}
         decided = decide(new, decisions.get(new_name, {}), sample, {}, new_name)
         raised = []
-        raise_limits(new, raised, {row["name"] for row in decided}, new_name)
+        raise_limits(new, raised, set(decided), new_name, upstream_fields)
         delay = args.upgrade_delay
         if delay is None:
             previous = [d for name in order for d in (current[name].get(UPGRADES) or {}).values()]
@@ -402,81 +419,44 @@ def build(current, upstream, lineage, reference, args):
             if key == last:
                 rebuilt[new_name] = new
         proposed = rebuilt
+        # a version made by this script is complete: nothing was added later, nothing is
+        # left out, and whatever a later algod adds to it is new
         new_lineage["versions"][new_name] = {"base": new_base_name, "label": args.base_label or "",
-                                             "algod": args.algod_version, "state": "proposed"}
-        # the file this run started from becomes consensus<N>.json: remember its build
-        new_lineage["reference"] = args.reference_version or lineage.get("algod", "")
-        facts["versions"].append({"name": new_name, "base": new_base_name,
-                                  "label": args.base_label or "", "state": "proposed",
-                                  "algod": args.algod_version, "differences": [],
-                                  "added": [], "raised": [], "obsolete": [], "decided": decided})
+                                             "algod": args.algod_version, "state": "proposed",
+                                             "added": [], "zero": [], "check": []}
         facts["created"] = new_name
 
     verify(current, proposed, upstream, order, facts, decisions)
-    for fact in facts["versions"]:
-        if fact["state"] == "proposed":
-            fact["proposal"] = proposal(proposed, upstream, new_lineage, fact["name"])
     return proposed, new_lineage, facts
-
-
-def proposal(proposed, upstream, lineage, name):
-    """What a proposed version is, read from the result alone: the same for the run that
-    creates the version and for every later run while it is still proposed."""
-    order = aramid_versions(proposed)
-    previous = order[order.index(name) - 1] if order.index(name) else None
-    versions = lineage["versions"]
-    base = upstream[versions[name]["base"]]
-    decided = {dotted for dotted, _ in flat(lineage.get("decisions", {}).get(name, {}))}
-    previous_base = upstream[versions[previous]["base"]] if previous else {}
-    rows, to_decide = [], []
-    for dotted, value in flat(differences(proposed[name], base)):
-        if dotted in decided:
-            why = "decided by the owner"
-        elif dotted in HARD_LIMITS and value == proposed[name].get(HARD_LIMITS[dotted]):
-            why = "follows `%s`" % HARD_LIMITS[dotted]
-        elif previous and lookup(proposed[previous], dotted, MISSING) == value:
-            why = "carried over from `%s`" % previous
-            old, now = lookup(previous_base, dotted), lookup(base, dotted)
-            if old != now:
-                to_decide.append({"name": dotted, "from": old, "to": now, "aramid": value})
-        else:
-            why = "**not explained by the rules: check**"
-        rows.append({"name": dotted, "value": value, "base": lookup(base, dotted), "why": why})
-    changes = []
-    if previous:
-        for dotted in leaves(base):
-            before = lookup(proposed[previous], dotted)
-            after = lookup(proposed[name], dotted)
-            if before != after:
-                changes.append({"name": dotted, "from": before, "to": after})
-    return {"previous": previous, "differences": rows, "changes": changes,
-            "to_decide": to_decide,
-            "delay": (proposed[previous].get(UPGRADES) or {}).get(name) if previous else None}
 
 
 def verify(current, proposed, upstream, order, facts, decisions):
     """The promises of the rules, checked on the result. A failure is a bug of this script."""
     last = order[-1]
-    for name in order:
-        for key, value in current[name].items():
-            if key == UPGRADES and name == last and facts.get("created"):
-                continue
-            if isinstance(value, dict) and key != UPGRADES:
-                for sub, item in value.items():
-                    assert proposed[name][key][sub] == item, (name, key, sub)
-            else:
-                assert proposed[name][key] == value, (name, key)
     sample = next(iter(upstream.values()))
     known = field_names(sample)
+    by_name = {fact["name"]: fact for fact in facts["versions"]}
+    for name in order:
+        fact = by_name[name]
+        allowed = set(fact["added"]) | set(fact["raised"]) | set(fact["decided"])
+        was, now = dict(flat_all(current[name])), dict(flat_all(proposed[name]))
+        for dotted, value in was.items():
+            if dotted.split(".")[0] == UPGRADES and name == last and facts.get("created"):
+                continue
+            assert now.get(dotted, MISSING) == value, (name, dotted, "changed")
+        for dotted in now:
+            if dotted not in was and dotted.split(".")[0] != UPGRADES:
+                assert dotted in allowed, (name, dotted, "added without a rule")
     for name in proposed:
         if name.startswith(PREFIX):
-            assert not missing_fields(proposed[name], sample), (name, "incomplete")
             for free, hard in LIMIT_PAIRS:
-                assert proposed[name][hard] >= proposed[name][free], (name, hard)
+                if free in known and hard in known:
+                    assert proposed[name].get(hard, 0) >= proposed[name].get(free, 0), (name, hard)
             for dotted, value in flat(decisions.get(name, {})):
                 assert lookup(proposed[name], dotted, MISSING) == value, (name, dotted)
             if name not in order:
-                # a version this run proposes holds nothing algod does not know
+                # a version this run proposes is complete and holds nothing algod does not know
+                assert not missing_fields(proposed[name], sample), (name, "incomplete")
                 assert field_names(proposed[name]) - {UPGRADES} <= known, (name, "unknown")
         else:
             assert proposed[name] == current[name], (name, "changed")
@@ -484,27 +464,60 @@ def verify(current, proposed, upstream, order, facts, decisions):
     aramid_versions(proposed)
 
 
+def flat_all(entry, prefix=""):
+    """Every value of a version by dotted name, the entries of ApprovedUpgrades included."""
+    out = []
+    for key, value in entry.items():
+        if isinstance(value, dict):
+            if not value:
+                out.append((prefix + key, {}))
+            out.extend(flat_all(value, prefix + key + "."))
+        else:
+            out.append((prefix + key, value))
+    return out
+
+
+def unexplained(entry, base, left_out, prefix=""):
+    """Parameters a version lacks although its base has a value and no rule keeps them out."""
+    out = []
+    for key in sorted(base):
+        value, dotted = base[key], prefix + key
+        if key == UPGRADES:
+            continue
+        if isinstance(value, dict):
+            group = entry.get(key) if isinstance(entry.get(key), dict) else {}
+            out.extend(unexplained(group, value, left_out, dotted + "."))
+        elif key not in entry and value != zero(value) and dotted not in left_out:
+            out.append(dotted)
+    return out
+
+
 def check(current, upstream, lineage):
     """Returns the lines of the check and whether a proposal is due."""
     order = aramid_versions(current)
     known = lineage.get("versions", {})
     lines, due = [], False
-    sample = next(iter(upstream.values()))
+    fields = field_names(next(iter(upstream.values())))
     for name in order:
         if name not in known:
             raise Problem("lineage.json has no base for %s" % name)
-        missing = missing_fields(current[name], sample)
-        low = [hard for free, hard in LIMIT_PAIRS
-               if free in current[name] and current[name].get(hard, 0) < current[name][free]]
+        if known[name]["base"] not in upstream:
+            raise Problem("the base of %s is not a protocol of this algod build" % name)
+        missing = unexplained(current[name], upstream[known[name]["base"]],
+                              set(known[name].get("zero", [])))
+        low = [hard for free, hard in LIMIT_PAIRS if free in fields and hard in fields
+               and current[name].get(hard, 0) < current[name].get(free, 0)]
         if missing or low:
             due = True
-        lines.append("%s: %d parameters of this algod build are not defined%s%s" % (
-            name, len(missing), ": " + ", ".join(missing) if missing else "",
-            "; hard limits below their limit (algod would refuse valid transactions): "
-            + ", ".join(low) if low else ""))
+            lines.append("%s: %s%s" % (
+                name,
+                "not defined although the base has a value in this build: "
+                + ", ".join(missing) if missing else "",
+                ("; " if missing else "") + "hard limits below their limit (algod would "
+                "refuse valid transactions): " + ", ".join(low) if low else ""))
+        else:
+            lines.append("%s: reads on this algod build as before" % name)
     last_base = known[order[-1]]["base"]
-    if last_base not in upstream:
-        raise Problem("the base of %s is not a protocol of this algod build" % order[-1])
     newest = newest_upstream(upstream, last_base)
     if newest != last_base:
         due = True
@@ -530,88 +543,87 @@ def base_text(name, label):
     return "%s (`%s`)" % (label, short(name)) if label else "`%s`" % short(name)
 
 
-def details(fact, upstream, algod_version):
-    """What this run added to a version of the file, and what the file holds beyond algod."""
+def difference_rows(entry, base, lineage_version, decisions, previous_entry=None,
+                    previous_name=""):
+    """Every parameter a version sets differently from its base, with the reason."""
+    decided = {dotted for dotted, _ in flat(decisions)}
+    added = set(lineage_version.get("added", []))
+    rows = []
+    for dotted, value in flat(differences(entry, base)):
+        if dotted in decided:
+            why = "decided by the owner"
+        elif dotted in HARD_LIMITS and value == entry.get(HARD_LIMITS[dotted]):
+            why = "follows `%s`" % HARD_LIMITS[dotted]
+            if dotted in added:
+                why += ", added by the generator"
+        elif previous_entry is not None and effective(previous_entry, dotted, base) == value:
+            why = "carried over from `%s`" % previous_name
+        elif previous_entry is not None:
+            why = "**not explained by the rules: check**"
+        else:
+            why = "Aramid"
+        rows.append({"name": dotted, "value": value, "base": lookup(base, dotted), "why": why})
+    return rows
+
+
+def describe(proposed, upstream, lineage):
+    """Everything the report says, read from the result and the lineage alone, so that a
+    later run on the same result writes the same report."""
+    order = aramid_versions(proposed)
     out = []
-    from_base = [a for a in fact["added"] if a["source"] == "base"]
-    zeros = [a for a in fact["added"] if a["source"] == "zero"]
-    differs = [a for a in fact["added"] if a["source"] == "zero-differs"]
-    raised = {r["name"]: r for r in fact["raised"]}
-    decided = {d["name"] for d in fact["decided"]}
-    if fact["decided"]:
-        out += ["", "Decided by the owner (`decisions` in `lineage.json`):", ""]
-        out += table(["Parameter", "Value", "By the rules it would be"],
-                     [["`%s`" % d["name"], cell(d["value"]), cell(d["rule"])]
-                      for d in fact["decided"]])
-    if from_base:
-        out += ["", "Added, new in algod, value of the base (what algod itself gives the base "
-                "so that it behaves as before):", ""]
-        rows, plain = [], []
-        for a in from_base:
-            if a["name"] in decided:
-                continue
-            if a["name"] in raised:
-                r = raised[a["name"]]
-                rows.append(["`%s`" % a["name"], cell(r["to"]),
-                             "base has %s; raised to `%s`" % (cell(r["from"]), r["limit"])])
-            elif a["value"] != zero(a["value"]):
-                rows.append(["`%s`" % a["name"], cell(a["value"]), "base"])
-            else:
-                plain.append(a["name"])
-        if rows:
-            out += table(["Parameter", "Value", "From"], rows)
-        if plain:
-            out += ["", "Added with zero or false, as in the base: "
-                    + ", ".join("`%s`" % name for name in plain) + "."]
-    differs = [a for a in differs if a["name"] not in decided]
-    if differs:
-        out += ["", "Added as zero although the base has a value: the file never defined them "
-                "and the reference algod already read them as zero, so the nodes that follow "
-                "the chain today run with zero. Kept that way; whether the base value is the "
-                "right one is a separate question:", ""]
-        out += table(["Parameter", "Written", "Algorand base"],
-                     [["`%s`" % a["name"], cell(a["value"]), cell(a["base"])] for a in differs])
-    zeros = [a for a in zeros if a["name"] not in decided]
-    if zeros:
-        out += ["", "Added as zero or false, missing before and read as such: "
-                + ", ".join("`%s`" % a["name"] for a in zeros) + "."]
-    if fact["obsolete"]:
-        out += ["", "Kept although algod %s no longer knows them (an older build that loads "
-                "the file reads this version as before):" % algod_version, ""]
-        words = {"ignored-before": "the reference algod ignored it too",
-                 "same-as-base": "same value as the base had in the reference algod",
-                 "check": "**differs from the base in the reference algod: check what "
-                          "replaced it**"}
-        out += table(["Parameter", "Value", "Note"],
-                     [["`%s`" % o["name"], cell(o["value"]), words[o["state"]]]
-                      for o in fact["obsolete"]])
+    for index, name in enumerate(order):
+        record = lineage["versions"][name]
+        base = upstream[record["base"]]
+        entry = proposed[name]
+        decisions = lineage.get("decisions", {}).get(name, {})
+        item = {"name": name, "base": record["base"], "label": record.get("label", ""),
+                "state": record.get("state", "on-chain"), "algod": record.get("algod", ""),
+                "previous": order[index - 1] if index else None,
+                "added": [(dotted, lookup(entry, dotted), lookup(base, dotted))
+                          for dotted in record.get("added", [])],
+                "zero": [(dotted, lookup(base, dotted)) for dotted in record.get("zero", [])],
+                "obsolete": [(key, entry[key], key in record.get("check", []))
+                             for key in entry if key not in base],
+                "changes": [], "to_decide": [], "delay": None}
+        proposed_state = item["state"] == "proposed" and item["previous"]
+        previous = proposed[item["previous"]] if proposed_state else None
+        item["differences"] = difference_rows(entry, base, record, decisions, previous,
+                                              item["previous"] or "")
+        if proposed_state:
+            previous_base = upstream[lineage["versions"][item["previous"]]["base"]]
+            item["delay"] = (previous.get(UPGRADES) or {}).get(name)
+            for dotted in leaves(base):
+                before = effective(previous, dotted, base)
+                after = effective(entry, dotted, base)
+                if before != after:
+                    item["changes"].append((dotted, before, after))
+            for row in item["differences"]:
+                old, now = lookup(previous_base, row["name"]), lookup(base, row["name"])
+                if row["why"].startswith("carried over") and old != now:
+                    item["to_decide"].append((row["name"], old, now, row["value"]))
+        out.append(item)
     return out
 
 
-def report(facts, upstream, args, current):
+def report(proposed, upstream, lineage, args):
+    items = describe(proposed, upstream, lineage)
     out = ["# Aramid consensus parameters", "",
-           "Generated by `propose-consensus.py` for algod %s%s. Do not edit: change the "
-           "inputs and generate again (skill `aramid-consensus`)."
-           % (args.algod_version,
-              ", reference algod %s" % args.reference_version if args.reference_version else ""),
-           "",
+           "Generated by `propose-consensus.py` for algod %s. Do not edit: change the inputs "
+           "and generate again (skill `aramid-consensus`)." % args.algod_version, "",
            "The Aramid chain runs on unmodified algod. Its protocols are defined in "
-           "`../context-aramid/consensus.json`; each one is an Algorand protocol (the base) "
-           "with the differences listed here. `lineage.json` records the bases.", "",
+           "`../context-aramid/consensus.json`; each one is an official Algorand protocol "
+           "(the base) with the differences listed here, and nothing else. `lineage.json` "
+           "records the bases.", "",
            "## Versions", ""]
     words = {"on-chain": "on the chain", "proposed": "**proposed**"}
-    rows = []
-    for fact in facts["versions"]:
-        count = len(fact["proposal"]["differences"]) if "proposal" in fact \
-            else len(fact["differences"])
-        rows.append(["`%s`" % fact["name"], base_text(fact["base"], fact["label"]), str(count),
-                     fact["algod"] or "", words.get(fact["state"], fact["state"])])
     out += table(["Aramid version", "Algorand base", "Differences", "Needs algod", "State"],
-                 rows)
+                 [["`%s`" % item["name"], base_text(item["base"], item["label"]),
+                   str(len(item["differences"])), item["algod"] or "",
+                   words.get(item["state"], item["state"])] for item in items])
     out += ["", "Files in `../context-aramid/`: `consensus.json` is the current file, "
             "`consensus<N>.json` the file as it was when `/<N>` was the newest version."]
-    pending = [fact for fact in facts["versions"] if fact["state"] == "proposed"]
-    for fact in pending:
+    pending = [item for item in items if item["state"] == "proposed"]
+    for item in pending:
         out += ["", "**`%s` is proposed, not on the chain.** Its definition is not final "
                 "until the owner agreed to it. A node that proposes blocks with this file "
                 "votes for the upgrade, and after the upgrade a node without `%s` stops. "
@@ -619,63 +631,81 @@ def report(facts, upstream, args, current):
                 "followers too: an older build does not reject the name. One that proposes "
                 "blocks votes for it, and any older node runs the version after the upgrade "
                 "with other rules than the newer builds instead of stopping."
-                % (fact["name"], fact["name"], fact["algod"] or "?")]
+                % (item["name"], item["name"], item["algod"] or "?")]
 
-    for fact in pending:
-        prop = fact["proposal"]
-        out += ["", "## Proposed: `%s`" % fact["name"], "",
-                "Base: %s.%s" % (
-                    base_text(fact["base"], fact["label"]),
-                    " `%s` approves the upgrade with a delay of %s rounds after the vote "
-                    "passed." % (prop["previous"], prop["delay"]) if prop["previous"] else ""),
-                "", "### Differences from the base", ""]
-        if prop["differences"]:
-            out += table(["Parameter", "Aramid", "Algorand base", "Why"],
-                         [["`%s`" % d["name"], cell(d["value"]), cell(d["base"]), d["why"]]
-                          for d in prop["differences"]])
-        else:
-            out += ["None."]
+    for item in pending:
+        out += ["", "## Proposed: `%s`" % item["name"], "",
+                "Base: %s. `%s` approves the upgrade with a delay of %s rounds after the vote "
+                "passed." % (base_text(item["base"], item["label"]), item["previous"],
+                             item["delay"]),
+                "", "### Differences from the official Algorand protocol", "",
+                "Every parameter of `%s` that differs from %s. All other parameters are "
+                "Algorand's." % (item["name"], base_text(item["base"], item["label"])), ""]
+        out += table(["Parameter", "Aramid", "Algorand", "Why"],
+                     [["`%s`" % d["name"], cell(d["value"]), cell(d["base"]), d["why"]]
+                      for d in item["differences"]]) if item["differences"] else ["None."]
         out += ["", "### What changes on the chain with the upgrade", "",
-                "Every parameter with another value in `%s` than in `%s`."
-                % (fact["name"], prop["previous"]), ""]
-        if prop["changes"]:
-            out += table(["Parameter", "`%s`" % prop["previous"], "`%s`" % fact["name"]],
-                         [["`%s`" % c["name"], cell(c["from"]), cell(c["to"])]
-                          for c in prop["changes"]])
-        else:
-            out += ["None."]
-        if prop["to_decide"]:
+                "Every parameter that algod reads differently in `%s` than in `%s`."
+                % (item["name"], item["previous"]), ""]
+        out += table(["Parameter", "`%s`" % item["previous"], "`%s`" % item["name"]],
+                     [["`%s`" % name, cell(before), cell(after)]
+                      for name, before, after in item["changes"]]) \
+            if item["changes"] else ["None."]
+        if item["to_decide"]:
             out += ["", "**To decide**: Algorand changed these between the two bases, Aramid "
                     "keeps its own value.", ""]
             out += table(["Parameter", "Algorand before", "Algorand now", "Aramid keeps"],
-                         [["`%s`" % b["name"], cell(b["from"]), cell(b["to"]), cell(b["aramid"])]
-                          for b in prop["to_decide"]])
-        out += details(fact, upstream, args.algod_version)
+                         [["`%s`" % name, cell(old), cell(now), cell(value)]
+                          for name, old, now, value in item["to_decide"]])
+        out += obsolete_lines(item, args.algod_version)
 
     out += ["", "## Versions on the chain", "",
-            "No value these versions defined is changed. Added are only parameters they did "
-            "not define."]
-    for fact in facts["versions"]:
-        if fact["state"] == "proposed":
+            "These versions are kept as they were: no value is changed and none is removed. "
+            "The only additions are the parameters listed as \"added by the generator\": "
+            "hard limits that algod introduced later and reads as zero when they are "
+            "missing, written with the value that keeps the version's rules as they were. "
+            "The newest version also gets the approval of the proposed upgrade."]
+    for item in items:
+        if item["state"] == "proposed":
             continue
-        out += ["", "### `%s`" % fact["name"], "",
-                "Base: %s." % base_text(fact["base"], fact["label"]), ""]
-        if fact["differences"]:
-            out += table(["Parameter", "Aramid", "Algorand base"],
-                         [["`%s`" % name, cell(value),
-                           cell(lookup(upstream[fact["base"]], name))]
-                          for name, value in fact["differences"]])
-        else:
-            out += ["No differences."]
-        out += details(fact, upstream, args.algod_version)
-    others = [name for name in current if not name.startswith(PREFIX)]
+        out += ["", "### `%s`" % item["name"], "",
+                "Base: %s. Differences from it:" % base_text(item["base"], item["label"]), ""]
+        out += table(["Parameter", "Aramid", "Algorand", "Why"],
+                     [["`%s`" % d["name"], cell(d["value"]), cell(d["base"]), d["why"]]
+                      for d in item["differences"]]) if item["differences"] else ["None."]
+        if item["added"]:
+            out += ["", "Added by the generator (not defined before):", ""]
+            out += table(["Parameter", "Value", "Algorand base"],
+                         [["`%s`" % name, cell(value), cell(base)]
+                          for name, value, base in item["added"]])
+        if item["zero"]:
+            out += ["", "Not defined, and left that way: the file never had them, the nodes "
+                    "read them as zero, although the base has a value. Whether the base "
+                    "value would be the right one is a separate question:", ""]
+            out += table(["Parameter", "Read as", "Algorand base"],
+                         [["`%s`" % name, cell(zero(base)), cell(base)]
+                          for name, base in item["zero"]])
+        out += obsolete_lines(item, args.algod_version)
+    others = [name for name in proposed if not name.startswith(PREFIX)]
     out += ["", "## Other protocols in the file", "",
             "The file also holds %d protocols that are not Aramid's: copies of Algorand's "
             "from the algod build the file was first made with. They replace the built-in "
             "protocols of the same name and are kept unchanged. The chain never ran under "
-            "them (its genesis protocol is `%s`)." % (len(others), facts["versions"][0]["name"]),
+            "them (its genesis protocol is `%s`)." % (len(others), items[0]["name"]),
             ""]
     return "\n".join(out)
+
+
+def obsolete_lines(item, algod_version):
+    if not item["obsolete"]:
+        return []
+    out = ["", "Defined in the file but unknown to algod %s (removed from algod; kept, an "
+           "older build still reads them):" % algod_version, ""]
+    return out + table(["Parameter", "Value", "Note"],
+                       [["`%s`" % name, cell(value),
+                         "**differed from the base in the reference build: check what "
+                         "replaced it**" if flagged else ""]
+                        for name, value, flagged in item["obsolete"]])
 
 
 def main():
@@ -706,6 +736,8 @@ def main():
     args = parser.parse_args()
     try:
         current, upstream, lineage = load(args.current), load(args.upstream), load(args.lineage)
+        if not isinstance(upstream, dict) or not upstream:
+            raise Problem("--upstream holds no protocols")
         if args.check:
             lines, due = check(current, upstream, lineage)
             print("\n".join(lines))
@@ -715,11 +747,16 @@ def main():
             raise Problem("give --check or --out")
         reference = load(args.reference) if args.reference else None
         proposed, new_lineage, facts = build(current, upstream, lineage, reference, args)
-        text = report(facts, upstream, args, current)
+        text = report(proposed, upstream, new_lineage, args)
+        items = describe(proposed, upstream, new_lineage)
     except Problem as problem:
         print("error: %s" % problem, file=sys.stderr)
         return 2
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as problem:
+    except AssertionError as problem:
+        print("error: the result breaks a rule of this script (a bug, nothing was written): "
+              "%s" % (problem,), file=sys.stderr)
+        return 2
+    except Exception as problem:  # pylint: disable=broad-except
         # an unreadable or malformed input must not look like "a proposal is due" (exit 1)
         print("error: cannot process the inputs: %s: %s" % (type(problem).__name__, problem),
               file=sys.stderr)
@@ -732,16 +769,16 @@ def main():
     if args.report:
         with open(args.report, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(text + "\n")
-    for fact in facts["versions"]:
-        line = "%s: %d parameters added, %d hard limits raised" % (
-            fact["name"], len(fact["added"]), len(fact["raised"]))
-        if "proposal" in fact:
-            prop = fact["proposal"]
-            line += "; proposed%s on %s: %d differences from the base, %d parameters change " \
-                    "with the upgrade, %d to decide" % (
-                        " by this run" if facts.get("created") == fact["name"] else "",
-                        short(fact["base"]), len(prop["differences"]), len(prop["changes"]),
-                        len(prop["to_decide"]))
+    added = {fact["name"]: fact["added"] + fact["raised"] for fact in facts["versions"]}
+    for item in items:
+        line = "%s: %d differences from %s" % (item["name"], len(item["differences"]),
+                                               short(item["base"]))
+        if added.get(item["name"]):
+            line += "; added: " + ", ".join(sorted(set(added[item["name"]])))
+        if item["state"] == "proposed":
+            line += "; proposed%s, %d parameters change with the upgrade, %d to decide" % (
+                " by this run" if facts.get("created") == item["name"] else "",
+                len(item["changes"]), len(item["to_decide"]))
         print(line)
     return 0
 
