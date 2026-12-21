@@ -1,0 +1,50 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+annotations:
+  artifacthub.io/links: |
+    - name: Aramid
+      url: https://aramid.finance
+    - name: Source
+      url: https://github.com/scholtz/AlgorandNodes/tree/main/helm/aramid-explorer
+    - name: Explorer
+      url: https://github.com/AramidFinance/aramid-bridge/tree/main/projects/explorer
+  artifacthub.io/signKey: |
+    fingerprint: E6D15A976F5B000A8497C2CE59728E6A5703F520
+    url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
+apiVersion: v2
+appVersion: 1.1.0
+description: Explorer of the Aramid bridge (API with the web interface, chain monitoring
+  daemon, PostgreSQL), with an optional Ingress.
+home: https://aramid.finance
+maintainers:
+- - email: helm-aramid@biatec.io
+  name: Biatec
+name: aramid-explorer
+sources:
+- - https://github.com/scholtz/AlgorandNodes
+- - https://github.com/AramidFinance/aramid-bridge
+type: application
+version: 1.1.0
+
+...
+files:
+  aramid-explorer-1.1.0.tgz: sha256:59dd3b2855816de2618f4ede32d667c73cd6f57791144673862fa1c24deb87b6
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrKPtPCRBZco5qVwP1IEUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3Jnz8ASToV1CKnSmun6TUY0Qi7p+BqFnphLz9Coa3nK1UQW
+IQTm0VqXb1sACoSXws5Zco5qVwP1IAAAkhMP/3Oapsk6HtTiC//zdfmwzXRrBmlx
+gRgP/8tQeW2fTJkkbERUKu09JnUL5G50cuMO89PHkkDEi7BJukKYLdvXfrwd7pZU
+W33RDolxkeeusBxAvbkGarcCJW5eypY+l/SkKtQHmb2t7Y7T6dIedL7LmWL04n6j
+fvVQM1bOoMJzSm4aP/VpkveTnuiwnB6s81tACDGW4tjFMlOKKC0L/yOZnfJQPYOz
+aqSkljoJiVBIA7bTy5E/7uK/Ygf/cnh+0p/N3vNh072p2ESL5SXOPUEQkoLwq74u
+jZ6D46LjmR9Ftovo8pR31g0IQpCap8sA9kuIw7QMIvxh+9h4gqzzLD+OImKKf7R4
+ZZ0unbODyvAkG+U6FD+F+qS47/7b+4mzksYy+eYNzimRXgdYGsy0nFsDL0Jk62rO
+ZGkicPnKXXeBVNSU0wgVV2ppRGb4ROwtpPm7yTCwAXMnOrlUtJM9s4W75PMI3VOy
+fNG+UDrUlo4C0aOqZFPbE7gTfKQJxtQjIGsoQcV1euUOaxVA0m8jnTgwW3wn6pk5
+/6Zlou5Zyi4qrf+DK/bfMesENWVqjeUw1nwxVHqJxzqZW08Nms2t5aTKMo3ZT99n
+ktiJ5GNagzX9tUpBjVTSK33bW8KCA/Pk20vFbNNgMflJhTxnQXDI3ieCiO7wogXL
+mqWyGfbYA25p6k6T
+-----END PGP SIGNATURE-----
