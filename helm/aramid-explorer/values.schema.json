@@ -435,7 +435,7 @@
                 },
                 "restrictDaemonEgress": {
                     "type": "boolean",
-                    "description": "Let the daemon (the pod that may hold the kill switch key) connect only to DNS, the PostgreSQL of the release and port 443 of any address. Every endpoint of `config` and of the Secret must then be https on port 443",
+                    "description": "Let the daemon (the pod that may hold the kill switch key) connect only to DNS, the PostgreSQL of the release and port 443 of any address. Every endpoint of `config` and of both Secrets must then be https on port 443",
                     "default": true
                 },
                 "extraDaemonEgress": {

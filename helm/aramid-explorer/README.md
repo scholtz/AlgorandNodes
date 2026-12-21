@@ -24,7 +24,7 @@ The chart creates no Secret. You create it, so no password passes through a valu
 
 ## Secrets
 
-One Secret, named in `existingSecret`:
+The required one, named in `existingSecret`:
 
 | Key | Content |
 |---|---|
@@ -39,14 +39,14 @@ kubectl -n aramid-web create secret generic aramid-explorer-secrets --from-env-f
 
 Create it from a file on a machine you trust and delete the file afterwards. The API and the migration job get all keys; the daemon only `DATABASE_URL` and the provider urls; PostgreSQL only the three `POSTGRES_*` keys. PostgreSQL reads them only when it creates an empty data directory: changing the password later means changing it in the database too.
 
-A second Secret, named in `endpointsSecret`, holds the RPC and indexer endpoints when their urls carry an API key, or when a chain has several of them. Every key is optional. A list replaces the single url (`*_INDEXER_URL`, `*_RPC_URL`) and the fallbacks (`*_URL_FALLBACK`) of its chain, so name every endpoint to use in it, for the kill switch watchdog also one of a second provider. The five single urls of `config` are required settings of the explorer and stay there next to a list:
+A second, optional Secret, named in `endpointsSecret`, holds the RPC and indexer endpoints when their urls carry an API key, or when a chain has several of them. Every key is optional. A list replaces the single url (`*_INDEXER_URL`, `*_RPC_URL`) and the fallbacks (`*_URL_FALLBACK`) of its chain, so name every endpoint to use in it, for the kill switch watchdog also one of a second provider. The five single urls of `config` are required settings of the explorer and stay there next to a list:
 
 | Key | Content |
 |---|---|
-| `ALGORAND_INDEXER_URLS`, `VOI_INDEXER_URLS`, `ARAMID_INDEXER_URLS` | base urls of indexers with the full history, separated by commas |
+| `ALGORAND_INDEXER_URLS`, `VOI_INDEXER_URLS`, `ARAMID_INDEXER_URLS` | base urls of indexers with the full history, separated by commas; an API key can be part of the path, not a query |
 | `BASE_RPC_URLS`, `ARBITRUM_RPC_URLS` | JSON-RPC urls, separated by commas |
 
-The explorer checks that every endpoint serves the right chain, tracks its health and changes the active one every 10 minutes (an explorer image built before [aramid-bridge#467](https://github.com/AramidFinance/aramid-bridge/issues/467) was solved ignores the keys). The network policy of the daemon lets it reach https on port 443 only. The pods read the Secret when they start: after a change run `kubectl rollout restart` for the API and the daemon.
+The explorer checks that every endpoint serves the right chain, tracks its health and changes the active one every 10 minutes (an explorer image built before [aramid-bridge#467](https://github.com/AramidFinance/aramid-bridge/issues/467) was solved ignores the keys). The network policy of the daemon lets it reach https on port 443 only. The pods read the Secret when they start: after a change run `kubectl rollout restart` for the API and the daemon. They do not start with an entry that is not such a url; a missing Secret or key is no error, so check with `GET /api/rpc-status` that every endpoint is listed and healthy.
 
 The kill switch of the explorer (`killSwitch.mnemonicSecret`) signs real freezes of the bridge. Set it for production only, never for a stage release.
 
@@ -218,6 +218,6 @@ Policies only add permissions to each other. Where the cluster itself allows mor
 | `networkPolicy.ingressNamespace`     | Namespace of your ingress controller: its pods may connect to the API on port 8000 (empty: no namespace)                                                                                                                                                                 | `ingress-nginx` |
 | `networkPolicy.extraApiFrom`         | More peers that may connect to the API on port 8000 (list of NetworkPolicyPeer)                                                                                                                                                                                          | `[]`            |
 | `networkPolicy.metricsNamespace`     | Namespace of your Prometheus: its pods may read the metrics of the API pods on port 9100, which is in no Service and in no Ingress (empty: nobody)                                                                                                                       | `monitoring`    |
-| `networkPolicy.restrictDaemonEgress` | Let the daemon (the pod that may hold the kill switch key) connect only to DNS, the PostgreSQL of the release and port 443 of any address. Every endpoint of `config` and of the Secret must then be https on port 443                                                   | `true`          |
+| `networkPolicy.restrictDaemonEgress` | Let the daemon (the pod that may hold the kill switch key) connect only to DNS, the PostgreSQL of the release and port 443 of any address. Every endpoint of `config` and of both Secrets must then be https on port 443                                                 | `true`          |
 | `networkPolicy.extraDaemonEgress`    | More egress rules of the daemon (list of NetworkPolicyEgressRule), for example your own PostgreSQL or an endpoint on another port                                                                                                                                        | `[]`            |
 

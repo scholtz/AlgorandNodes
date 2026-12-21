@@ -174,7 +174,7 @@ networkPolicy:
   extraApiFrom: []
   ## @param networkPolicy.metricsNamespace Namespace of your Prometheus: its pods may read the metrics of the API pods on port 9100, which is in no Service and in no Ingress (empty: nobody)
   metricsNamespace: "monitoring"
-  ## @param networkPolicy.restrictDaemonEgress Let the daemon (the pod that may hold the kill switch key) connect only to DNS, the PostgreSQL of the release and port 443 of any address. Every endpoint of `config` and of the Secret must then be https on port 443
+  ## @param networkPolicy.restrictDaemonEgress Let the daemon (the pod that may hold the kill switch key) connect only to DNS, the PostgreSQL of the release and port 443 of any address. Every endpoint of `config` and of both Secrets must then be https on port 443
   restrictDaemonEgress: true
   ## @param networkPolicy.extraDaemonEgress More egress rules of the daemon (list of NetworkPolicyEgressRule), for example your own PostgreSQL or an endpoint on another port
   extraDaemonEgress: []

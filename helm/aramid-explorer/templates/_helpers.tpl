@@ -106,7 +106,7 @@ capabilities:
 - name: {{ $key }}
   valueFrom:
     secretKeyRef:
-      name: {{ $secret }}
+      name: {{ $secret | quote }}
       key: {{ $key }}
       optional: true
 {{- end }}
