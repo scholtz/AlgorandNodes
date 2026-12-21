@@ -66,6 +66,9 @@ config: {}
 ## @param existingSecret Name of the Secret with the keys `DATABASE_URL`, `ADMIN_API_KEY`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and, optionally, `ALCHEMY_BASE_URL` and `ALCHEMY_ARBITRUM_URL`. Required (README.md, "Secrets")
 existingSecret: ""
 
+## @param endpointsSecret Name of a Secret with lists of chain endpoints, for urls that carry an API key: any of the keys `ALGORAND_INDEXER_URLS`, `VOI_INDEXER_URLS`, `ARAMID_INDEXER_URLS`, `BASE_RPC_URLS`, `ARBITRUM_RPC_URLS`. The API and the daemon get them. The Secret and each key may be missing (README.md, "Secrets")
+endpointsSecret: ""
+
 killSwitch:
   ## @param killSwitch.mnemonicSecret Name of a Secret with the key `KILL_SWITCH_ACCOUNT_MNEMONIC`, the signing account of the kill switch. Only the daemon gets it, and it does not start without that Secret. Empty: the daemon publishes no freeze. Never set it for an environment that is not production
   mnemonicSecret: ""
@@ -171,7 +174,7 @@ networkPolicy:
   extraApiFrom: []
   ## @param networkPolicy.metricsNamespace Namespace of your Prometheus: its pods may read the metrics of the API pods on port 9100, which is in no Service and in no Ingress (empty: nobody)
   metricsNamespace: "monitoring"
-  ## @param networkPolicy.restrictDaemonEgress Let the daemon (the pod that may hold the kill switch key) connect only to DNS, the PostgreSQL of the release and port 443 of any address. Every endpoint of `config` and of the Secret must then be https on port 443
+  ## @param networkPolicy.restrictDaemonEgress Let the daemon (the pod that may hold the kill switch key) connect only to DNS, the PostgreSQL of the release and port 443 of any address. Every endpoint of `config` and of both Secrets must then be https on port 443
   restrictDaemonEgress: true
   ## @param networkPolicy.extraDaemonEgress More egress rules of the daemon (list of NetworkPolicyEgressRule), for example your own PostgreSQL or an endpoint on another port
   extraDaemonEgress: []

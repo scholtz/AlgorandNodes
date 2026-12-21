@@ -67,6 +67,9 @@ spec:
                   name: {{ $secret }}
                   key: ALCHEMY_ARBITRUM_URL
                   optional: true
+            {{- if .Values.endpointsSecret }}
+            {{- include "aramid-explorer.endpointsEnv" . | nindent 12 }}
+            {{- end }}
             {{- with .Values.killSwitch.mnemonicSecret }}
             # the signing account of the kill switch: this pod only, from a Secret of its own
             - name: KILL_SWITCH_ACCOUNT_MNEMONIC

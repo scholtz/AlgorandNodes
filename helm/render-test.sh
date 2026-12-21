@@ -286,7 +286,7 @@ if ! grep -q '^  replicas: 0$' <<< "$out" || grep -q '^        helm.sh/chart' <<
     echo "::error::aramid-explorer: api.replicaCount=0 must stop the API pods, and no pod template carries the chart version"
     exit 1
 fi
-render aramid-explorer "${explorer[@]}" --set config=null --set podAnnotations=null --set api.resources=null --set daemon.resources=null \
+render aramid-explorer "${explorer[@]}" --set config=null --set endpointsSecret=null --set podAnnotations=null --set api.resources=null --set daemon.resources=null \
     --set migration.resources=null --set postgres.resources=null --set postgres.maxConnections=null \
     --set migration.activeDeadlineSeconds=null --set networkPolicy.extraApiFrom=null --set networkPolicy.extraDaemonEgress=null
 must_fail "api.image.digest must be set" aramid-explorer --set "daemon.image.digest=$digest" --set existingSecret=explorer
@@ -320,4 +320,22 @@ if grep -q 'KILL_SWITCH' <<< "$out" || [ "$(grep -c 'secretRef:' <<< "$out")" !=
     echo "::error::aramid-explorer: no kill switch variable unless its Secret is named; only the API and the migration job load the whole Secret"
     exit 1
 fi
+# the endpoint lists: single optional keys of the named Secret, in the API and the daemon only
+if grep -q '_URLS' <<< "$out"; then
+    echo "::error::aramid-explorer: no endpoint list variable unless endpointsSecret is named"
+    exit 1
+fi
+out=$(helm template test aramid-explorer "${explorer[@]}" --set endpointsSecret=endpoints)
+if [ "$(grep -c '^ *- name: [A-Z]*_\(INDEXER\|RPC\)_URLS$' <<< "$out")" != 10 ] || [ "$(grep -A5 '^ *- name: [A-Z]*_\(INDEXER\|RPC\)_URLS$' <<< "$out" | grep -c 'optional: true')" != 10 ] \
+    || [ "$(grep -c '^ *name: "endpoints"$' <<< "$out")" != 10 ] || [ "$(grep -c 'secretRef:' <<< "$out")" != 2 ]; then
+    echo "::error::aramid-explorer: endpointsSecret must give the API and the daemon the five optional endpoint lists, key by key"
+    exit 1
+fi
+for template in api daemon; do
+    out=$(helm template test aramid-explorer "${explorer[@]}" --set endpointsSecret=endpoints -s "templates/$template.yaml")
+    if [ "$(grep -c '^ *- name: [A-Z]*_\(INDEXER\|RPC\)_URLS$' <<< "$out")" != 5 ]; then
+        echo "::error::aramid-explorer: templates/$template.yaml must carry the five endpoint lists"
+        exit 1
+    fi
+done
 echo "all renders as expected"
