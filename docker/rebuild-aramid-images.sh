@@ -22,6 +22,38 @@ tag="v${ver}-stable"
 relay="scholtz2/aramid-algo-node:$tag"
 follow="scholtz2/aramid-algo-follow-node:$tag"
 consensus="$baseDir/algod-relay/aramidmain/context-aramid/consensus.json"
+lineage="$baseDir/algod-relay/aramidmain/consensus/lineage.json"
+
+# A proposed Aramid version is made for one algod build and must not reach an older one: that
+# build would count it as supported and run it with other rules after the upgrade. This happens
+# when the proposal for a new algod is merged before the release of that algod went through.
+python3 - "$lineage" "$consensus" "$ver" <<'PY'
+import json
+import sys
+
+lineage = json.load(open(sys.argv[1]))["versions"]
+protocols = json.load(open(sys.argv[2]))
+current = tuple(int(part) for part in sys.argv[3].split("."))
+for name in sorted(protocols):
+    if not name.startswith("aramidmain-"):
+        continue
+    entry = lineage.get(name)
+    if entry is None:
+        sys.exit(f"{name} is in consensus.json but not in lineage.json")
+    if entry.get("state") != "proposed":
+        continue
+    needs = entry.get("algod", "")
+    try:
+        needed = tuple(int(part) for part in needs.split("."))
+    except ValueError:
+        sys.exit(f"{name} is proposed, but lineage.json names no algod build for it: '{needs}'")
+    if len(needed) != 3:
+        sys.exit(f"{name} is proposed, but lineage.json names no algod build for it: '{needs}'")
+    if needed > current:
+        sys.exit(f"{name} is proposed for algod {needs}, the current version is {sys.argv[3]}: "
+                 f"release algod {needs} first (Release relay), it builds the images with this file")
+    print(f"{name}: proposed for algod {needs}, current version {sys.argv[3]}")
+PY
 
 # --pull: the mainnet relay image under the relay image as it is on Docker Hub now
 docker build --pull -t "$relay" -f "$baseDir/algod-relay/aramidmain/compose-aramid.dockerfile" \
