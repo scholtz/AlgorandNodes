@@ -1,7 +1,7 @@
 # aramid relay on s-01-de
 
 `r1.yaml` holds the Helm values of the `aramid-relay` chart for server `s-01-de` of the biatec
-Kubernetes cluster. The relay keeps its data in `/mnt/nvme1/aramid-relay-archival-2` on that server and is pinned
+Kubernetes cluster. The relay keeps its data in `/mnt/nvme1/aramid-relay-archival-3` on that server and is pinned
 to it.
 
 The relay is archival (`configOverrides`): the indexer on the same server
@@ -11,17 +11,19 @@ The relay is archival (`configOverrides`): the indexer on the same server
 2026-11-29. It is unused once the `apps` run that installs the archival relay has finished
 (`kubectl get pv` then shows the `-archival-` volume only); from then on it can be deleted.
 
-**The algod version is pinned** in `r1.yaml` (`deployment.tag`, 4.7.4), whatever the chart
-version says. Aramid allows notes of up to 131072 bytes, and algod 5.1.1 cannot decode such
+**The algod version is pinned** in `r1.yaml` (`deployment.tag`, 5.1.2 by digest since
+2026-12-22, synchronising from block 0 in `aramid-relay-archival-3`; 4.7.4 before, whose chain
+stays in `aramid-relay-archival-2`), whatever the chart version says. Aramid allows notes of up to 131072 bytes, and algod 5.1.1 cannot decode such
 transactions: it stopped at block 1740427 on this server. Raising the chart version does not
 change the algod version here; remove the pin only when an image is known to follow the Aramid
 chain past block 1740428. `/mnt/nvme1/aramid-relay-archival` holds the data of the earlier 5.1.1 node
 and is unused once the `apps` run with this pin has finished; it can be deleted when the new
 node is past block 1740428.
 
-While the pin lasts, `configOverrides` also sets `DNSSecurityFlags: 0`: algod 4.7.4 cannot
-verify the DNSSEC signatures of the bootstrap records any more (its root key is from before
-the 2026 rollover) and would find no peers. Check that setting whenever the tag changes. The indexer values (`i1.yaml`) name the same
+With 4.7.4, `configOverrides` also needed `DNSSecurityFlags: 0`: algod 4.7.4 cannot verify
+the DNSSEC signatures of the bootstrap records any more (its root key is from before the 2026
+rollover) and finds no peers. 5.1.x does not need it. Check that setting whenever the tag
+changes. The indexer values (`i1.yaml`) name the same
 image tag twice more, for the follower node and for the init container that gives conduit its
 consensus file: lifting the pin here means changing those too.
 

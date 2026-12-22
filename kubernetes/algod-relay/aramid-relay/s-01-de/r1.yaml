@@ -13,25 +13,24 @@ nodeName: "s-01-de"
 # start, which is why the archival relay got a data directory and volume names of its own.
 configOverrides:
   Archival: true
-  # algod 4.7.4 checks the DNSSEC signatures of the bootstrap records with a root key that was
-  # replaced in the 2026 rollover of the DNS root key ("no KSK to verify DNSKEY RRSet of ."),
-  # finds no relay and stays at block 0. 0 = look the records up without that check: the
-  # peers then come from unverified DNS, which can stall the node but not feed it a false
-  # chain (blocks are verified by their certificates). Remove it once the algod version in
-  # `deployment.tag` verifies the root zone again (5.1.1 did).
-  DNSSecurityFlags: 0
+  # No DNSSecurityFlags: algod 4.7.4 needed 0 (its DNS root key is from before the 2026
+  # rollover); 5.1.x verifies the bootstrap records again. Put `DNSSecurityFlags: 0` back if
+  # the tag goes back to 4.7.x.
 
-# A new directory once more (2026-11-30): the previous one was written by algod 5.1.1, and an
-# older algod is not meant to open data of a newer one.
+# A new, empty directory (2026-12-22) for algod 5.1.2: the node synchronises the whole chain from
+# block 0 with it, which is the check that 5.1.2 with the consensus file of 2026-12-21 follows
+# the Aramid chain. `aramid-relay-archival-2` keeps the chain of algod 4.7.4 for a way back
+# (tag back to 4.7.4, DNSSecurityFlags back, these names back); an older algod is not meant to
+# open data of a newer one, so the way back is never this directory.
 pvRoot:
-  name: "aramid-relay-archival-2-root-pv"
-  hostPath: "/mnt/nvme1/aramid-relay-archival-2"
+  name: "aramid-relay-archival-3-root-pv"
+  hostPath: "/mnt/nvme1/aramid-relay-archival-3"
   # The pod waits when the directory is missing (drive not mounted) instead of filling the
   # system disk.
   hostPathType: "Directory"
 
 pvcRoot:
-  name: "aramid-relay-archival-2-root-pvc"
+  name: "aramid-relay-archival-3-root-pvc"
   # Only a name that ties claim and volume together: no provisioner, no StorageClass object.
   storageClassName: "hostpath-s-01-de-nvme1"
   resources:
@@ -66,14 +65,15 @@ deployment:
   # without the fast catchup of the image, does not restart it while it catches up, and stops
   # it cleanly.
   fastCatchup: false
-  # Pinned to algod 4.7.4. The public Aramid nodes run 4.7.3 (2026-11-30); the 4.7.4 image is
-  # the newest of that line and was built after the consensus file got aramidmain-v1.0/3. Aramid allows
-  # notes of up to 131072 bytes; algod 5.1.1 cannot decode such transactions ("msgp: length
-  # overflow: ... > 4096 at Txn") and stops at the first block that holds one (1740428). Do not
-  # raise it before an image is known to follow the Aramid chain past that block.
+  # algod 5.1.2, pinned by digest: the image of 2026-12-22 with the consensus file that gives
+  # the Aramid protocols the hard limits of algod 5 (MaxAbsoluteTxnNoteBytes 131072, issue #10).
+  # Earlier 5.x images lack them and stop at block 1740428 ("msgp: length overflow: ... > 4096
+  # at Txn"). The tag v5.1.2-stable was pushed twice, and the chart pulls IfNotPresent: only
+  # the digest makes sure the server runs this build.
+  # The follower node and the conduit init container of the indexer (i1.yaml) stay on 4.7.4
+  # until this relay has synchronised the whole chain; then the three move together again.
   # See also DNSSecurityFlags in configOverrides above: check it whenever this tag changes.
-  # The follower node and the conduit init container of the indexer (i1.yaml) use the same tag.
-  tag: "v4.7.4-stable"
+  tag: "v5.1.2-stable@sha256:eecb09651ed0ee64e8894ff78e0fc935cc7aae1e3ddcef63ac35b8e2231be755"
   resources:
     requests:
       memory: "1000Mi"
