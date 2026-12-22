@@ -44,8 +44,15 @@ conduitIndexerMinor() {
 }
 indexerMinor=$(minor "$indexerVersion")
 if [ "$conduitVersion" == "" ]; then
-    for tag in $(api "repos/algorand/conduit/releases?per_page=30" | jq -r '.[] | select((.draft or .prerelease) | not) | .tag_name'); do
-        if [ "$(conduitIndexerMinor "$tag")" == "$indexerMinor" ]; then
+    # newest version first (the API lists by creation date: a backport can come after a newer
+    # release); a go.mod that cannot be read stops the build instead of choosing an older one
+    releases=$(api "repos/algorand/conduit/releases?per_page=30") || { echo "cannot list the conduit releases"; exit 1; }
+    for tag in $(jq -r '.[] | select((.draft or .prerelease) | not) | .tag_name' <<< "$releases" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V -r); do
+        if ! tagMinor=$(conduitIndexerMinor "$tag"); then
+            echo "cannot read go.mod of conduit $tag"
+            exit 1
+        fi
+        if [ "$tagMinor" == "$indexerMinor" ]; then
             conduitVersion=$tag
             break
         fi
@@ -54,9 +61,12 @@ if [ "$conduitVersion" == "" ]; then
         echo "no conduit release builds on indexer $indexerMinor: wait for one, or name one in CONDUIT_VERSION after checking that its database schema matches"
         exit 1
     fi
-elif [ "$(conduitIndexerMinor "$conduitVersion")" != "$indexerMinor" ]; then
-    echo "conduit $conduitVersion builds on indexer $(conduitIndexerMinor "$conduitVersion"), not on $indexerMinor ($indexerVersion)"
-    exit 1
+else
+    tagMinor=$(conduitIndexerMinor "$conduitVersion") || { echo "cannot read go.mod of conduit $conduitVersion"; exit 1; }
+    if [ "$tagMinor" != "$indexerMinor" ]; then
+        echo "conduit $conduitVersion builds on indexer $tagMinor, not on $indexerMinor ($indexerVersion)"
+        exit 1
+    fi
 fi
 echo "indexer $indexerVersion, conduit $conduitVersion (builds on indexer $indexerMinor)"
 
