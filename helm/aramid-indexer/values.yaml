@@ -194,7 +194,7 @@ deploymentFollowerNode:
   ## @param deploymentFollowerNode.image Image name
   image: "scholtz2/aramid-algo-follow-node"
   ## @param deploymentFollowerNode.tag Image tag
-  tag: "v5.1.1-stable"
+  tag: "v5.1.2-stable@sha256:90f3f2f0653a67f10f7fc2acbe405daed68a81cae89080ecdfc01a0fc26e0a71"
   ## @param deploymentFollowerNode.imagePullPolicy Image pull policy
   imagePullPolicy: Always
   ## @param deploymentFollowerNode.command Optional command overriding the image entrypoint
@@ -223,7 +223,7 @@ deploymentConduit:
   ## @param deploymentConduit.image Image name
   image: "scholtz2/aramid-conduit"
   ## @param deploymentConduit.tag Image tag
-  tag: "v1.9.0-stable"
+  tag: "v1.11.1-stable@sha256:9092787f0ccc08c2fc76c746fcd3fbf9967b127c8ae3a9189d49f8731bdb31c2"
   ## @param deploymentConduit.imagePullPolicy Image pull policy
   imagePullPolicy: IfNotPresent
   ## @param deploymentConduit.command Optional command overriding the image entrypoint of conduit
@@ -263,7 +263,7 @@ deploymentIndexer:
   ## @param deploymentIndexer.image Image name
   image: "scholtz2/aramid-indexer"
   ## @param deploymentIndexer.tag Image tag
-  tag: "v3.11.1-stable"
+  tag: "v3.11.2-stable@sha256:6b3833c3dbcf281abbdf359ed8e79b6a4392470f6fb17a72284ccd700128e8ad"
   ## @param deploymentIndexer.imagePullPolicy Image pull policy
   imagePullPolicy: IfNotPresent
   ## @param deploymentIndexer.command Optional command overriding the image entrypoint. Empty: the image starts its own script (/data/run.sh, through bash)
