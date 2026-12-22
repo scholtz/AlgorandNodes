@@ -20,11 +20,13 @@ Like the relay, the release is installed by the `apps` playbook of the `infra` r
 `helm.yml` of the private `config` repository, which pins the chart version and reads `i1.yaml`
 from `main` of this repository when it runs.
 
-Since 2026-12-22 (chart 3.11.2) every image is the chart default, named by tag and digest:
-indexer 3.11.2 and conduit 1.11.1 built by the `Release aramid indexer` workflow of this
-repository with the Aramid consensus file, and the follower node of algod 5.1.2, the same algod
-as the relay. Nothing is pinned in `i1.yaml` any more; raising the chart version in `helm.yml`
-moves all of them. The database was filled again from block 0 in new directories (`db-2`,
+Since 2026-12-22 (chart 3.11.2) indexer 3.11.2 and conduit 1.11.1 are the chart defaults,
+named by tag and digest, built by the `Release aramid indexer` workflow of this repository with
+the Aramid consensus file. A run of that workflow can republish the same chart version with new
+digests, which an `apps` run then applies. The follower node is pinned in `i1.yaml` by digest to
+the algod 5.1.2 image that matches the relay (`r1.yaml`): move the two together. `i1.yaml` needs
+chart 3.11.2 or later: when it and the chart version in `helm.yml` change together, push the
+`config` change first, merge here, and only then run `apps`. The database was filled again from block 0 in new directories (`db-2`,
 `conduit-2`, `follow-3`). The earlier directories `db`, `conduit` and `follow-2` hold the
 database of indexer 3.9 / conduit 1.9 (stopped at round 24150127, when the relay started again
 from block 0) and the follower of algod 4.7.4: the way back, until the new database has caught

@@ -1,9 +1,10 @@
 # Aramid indexer on server s-01-de (chart helm/aramid-indexer): postgres, follower node,
 # conduit and the indexer API. Data on the second NVMe data drive, the other one than the
 # relay of this network uses. Deployed by the `apps` playbook of the infra repository, which
-# reads this file from `main` (see README.md in this directory). Images: chart defaults (chart
-# 3.11.2 and later name each by tag and digest: indexer and conduit built by the "Release aramid
-# indexer" workflow with the Aramid consensus file, follower node algod 5.1.2).
+# reads this file from `main` (see README.md in this directory). Images: indexer and conduit are
+# the chart defaults (chart 3.11.2 names them by tag and digest, built by the "Release aramid
+# indexer" workflow with the Aramid consensus file); the follower node is pinned below.
+# This file needs chart 3.11.2 or later (the version is set in helm.yml of the config repository).
 
 prefix: "s-01-de-"
 
@@ -57,8 +58,12 @@ pvcFollowNode:
 # namespace aramid-relay. The other lines repeat what the image and the chart do by default
 # (docker/algod-follow/aramidmain/context-aramid/run.sh): keep them in step.
 deploymentFollowerNode:
-  # Image: chart default (algod 5.1.2 with the consensus file that gives the Aramid protocols
-  # the hard limits of algod 5, issue #10), the same algod as the relay.
+  # Pinned by digest to the follow node image built on the relay image of r1.yaml (algod 5.1.2,
+  # consensus file of issue #10, both pushed by "Rebuild aramid node images" on 2026-12-22): the
+  # follower runs the same algod and consensus file as its only peer. The chart default would
+  # move with every "Release aramid indexer" run, without a change here. Move it together with
+  # `deployment.tag` of r1.yaml.
+  tag: "v5.1.2-stable@sha256:90f3f2f0653a67f10f7fc2acbe405daed68a81cae89080ecdfc01a0fc26e0a71"
   command:
     - /bin/bash
     - -ec
