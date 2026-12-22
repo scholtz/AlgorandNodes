@@ -223,7 +223,10 @@ repository (`git ls-files | grep consensus`):
   `genesis/aramidmain/` copies), `docker/indexer/mainnet/context-indexer/genesis/aramidmain/`
   and `kubernetes/indexer/aramid-indexer/de-2-aramid-indexer/conduit/consensus.json`.
   Indexer and conduit read the file with their own, older copy of the consensus code: test
-  them with it before the upgrade.
+  them with it before the upgrade. The images of the `aramid-indexer` chart
+  (`scholtz2/aramid-indexer`, `scholtz2/aramid-conduit`) take the file from
+  `context-aramid` when they are built: run the `Release aramid indexer` workflow after the
+  merge, as for the node images (`Rebuild aramid node images`).
 - Not a copy but a second reader: on `s-01-de` conduit takes `consensus.json` out of the
   **node image** with an init container (`kubernetes/indexer/aramid-indexer/s-01-de/i1.yaml`).
   There conduit gets the new file as soon as the pinned node image tag moves to an image built

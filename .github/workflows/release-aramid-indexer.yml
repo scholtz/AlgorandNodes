@@ -1,0 +1,120 @@
+name: Release aramid indexer
+run-name: Aramid indexer release${{ (github.event_name == 'pull_request' || inputs.dry_run) && ' (dry run)' || '' }}
+
+# Builds scholtz2/aramid-indexer (indexer version of docker/current-indexer-version.txt) and
+# scholtz2/aramid-conduit from the official algorand/indexer and algorand/conduit releases with
+# the patches of docker/indexer/aramidmain/ci/ and the Aramid consensus file of the node image
+# context, checks and pushes them, sets the images (tag and digest) of the aramid-indexer chart on main
+# (docker/update-aramid-indexer-chart.sh) and publishes the charts.
+# Started by "Release indexer" after a new indexer version, or manually: after a new conduit
+# release, or to put a changed Aramid consensus file into the images. A pull request that touches
+# the build runs it as a dry run.
+#
+# Required secrets (not needed for a dry run):
+#   DOCKERHUB_USERNAME, DOCKERHUB_TOKEN  Docker Hub account with push access to scholtz2/*
+
+on:
+  workflow_dispatch:
+    inputs:
+      conduit_version:
+        description: "conduit release tag, e.g. v1.11.1 (empty = newest release on the same indexer minor version)"
+        required: false
+        type: string
+      dry_run:
+        description: "Build and check the images only: push nothing to Docker Hub or git."
+        required: false
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - "docker/indexer/aramidmain/ci/**"
+      - "docker/indexer/aramidmain/build-ci-images.sh"
+      - "docker/indexer/aramidmain/context-*/run.sh"
+      - ".github/workflows/release-aramid-indexer.yml"
+
+permissions:
+  contents: read
+
+# A group of its own, not the "release" group of the other release workflows: there a newly
+# queued run cancels a pending one, and this run is started by "Release indexer" and by hand.
+# It may run next to another release: it commits only helm/aramid-indexer (the push is retried
+# after a rebase) and helm/publish.sh retries its push to gh-pages.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('aramid-indexer-{0}', github.ref) || 'release-aramid-indexer' }}
+  cancel-in-progress: false
+
+jobs:
+  # pull requests: build and check only, read-only token, no secrets
+  dry-run:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and check the images
+        env:
+          DRY_RUN: "1"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash docker/indexer/aramidmain/build-ci-images.sh
+
+  release:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+    steps:
+      - name: Check secrets
+        if: env.DRY_RUN != '1'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          missing=""
+          for name in DOCKERHUB_USERNAME DOCKERHUB_TOKEN; do
+            if [ "${!name}" == "" ]; then missing="$missing $name"; fi
+          done
+          if [ "$missing" != "" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Configure git
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Log in to Docker Hub
+        if: env.DRY_RUN != '1'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+
+      - name: Build, check and push the images
+        id: images
+        env:
+          CONDUIT_VERSION: ${{ inputs.conduit_version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash docker/indexer/aramidmain/build-ci-images.sh
+
+      - name: Set the images of the chart
+        if: env.DRY_RUN != '1'
+        env:
+          CONDUIT_VERSION: ${{ steps.images.outputs.conduit_version }}
+        run: bash docker/update-aramid-indexer-chart.sh
+
+      # a push with the workflow token starts no other workflow: publish here
+      - name: Publish helm charts
+        if: env.DRY_RUN != '1'
+        env:
+          HELM_GPG_PRIVATE_KEY: ${{ secrets.HELM_GPG_PRIVATE_KEY }}
+          HELM_GPG_PASSPHRASE: ${{ secrets.HELM_GPG_PASSPHRASE }}
+        run: bash helm/publish.sh
