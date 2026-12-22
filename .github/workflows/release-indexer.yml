@@ -92,9 +92,11 @@ jobs:
         run: bash helm/publish.sh ${{ inputs.dry_run && '--no-push' || '' }}
 
       # The patched Aramid images and the aramid-indexer chart follow the indexer version. The run
-      # waits in the concurrency group "release" until this one has finished.
+      # waits in the concurrency group "release" until this one has finished (check-updates.sh
+      # starts no other release meanwhile). Also when publishing failed: that run publishes too,
+      # and a re-run of this workflow would find nothing to do and start nothing.
       - name: Start the Aramid indexer release
-        if: ${{ !inputs.dry_run && steps.release.outputs.released == '1' }}
+        if: ${{ !cancelled() && !inputs.dry_run && steps.release.outputs.released == '1' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run release-aramid-indexer.yml --repo "$GITHUB_REPOSITORY" --ref main

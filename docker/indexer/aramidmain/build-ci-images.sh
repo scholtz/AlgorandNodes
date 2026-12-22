@@ -10,7 +10,9 @@
 #
 # Environment:
 #   INDEXER_VERSION  indexer release tag, e.g. v3.11.2; default: docker/current-indexer-version.txt
-#   CONDUIT_VERSION  conduit release tag, e.g. v1.11.1; default: latest conduit release
+#   CONDUIT_VERSION  conduit release tag, e.g. v1.11.1; default: the newest conduit release that
+#                    builds on the same indexer minor version (its postgresql exporter writes the
+#                    database the indexer API reads, so the schema versions must match)
 #   DRY_RUN          1 = build and check the images, push nothing
 #   GITHUB_TOKEN     optional, for the GitHub API
 # Writes the pushed image names with their digests to $GITHUB_STEP_SUMMARY when it is set.
@@ -32,9 +34,31 @@ api() {
 
 indexerVersion=${INDEXER_VERSION:-$(cat "$dockerDir/current-indexer-version.txt")}
 conduitVersion=${CONDUIT_VERSION:-}
+
+minor() { sed -nE 's/^v?([0-9]+\.[0-9]+)\..*/\1/p' <<< "$1"; }
+# the indexer minor version a conduit release builds on (its go.mod)
+conduitIndexerMinor() {
+    local mod
+    mod=$(curl -sfL "https://raw.githubusercontent.com/algorand/conduit/$1/go.mod") || return 1
+    minor "$(awk '$1 == "github.com/algorand/indexer/v3" { print $2 }' <<< "$mod")"
+}
+indexerMinor=$(minor "$indexerVersion")
 if [ "$conduitVersion" == "" ]; then
-    conduitVersion=$(api repos/algorand/conduit/releases/latest | jq -r .tag_name)
+    for tag in $(api "repos/algorand/conduit/releases?per_page=30" | jq -r '.[] | select((.draft or .prerelease) | not) | .tag_name'); do
+        if [ "$(conduitIndexerMinor "$tag")" == "$indexerMinor" ]; then
+            conduitVersion=$tag
+            break
+        fi
+    done
+    if [ "$conduitVersion" == "" ]; then
+        echo "no conduit release builds on indexer $indexerMinor: wait for one, or name one in CONDUIT_VERSION after checking that its database schema matches"
+        exit 1
+    fi
+elif [ "$(conduitIndexerMinor "$conduitVersion")" != "$indexerMinor" ]; then
+    echo "conduit $conduitVersion builds on indexer $(conduitIndexerMinor "$conduitVersion"), not on $indexerMinor ($indexerVersion)"
+    exit 1
 fi
+echo "indexer $indexerVersion, conduit $conduitVersion (builds on indexer $indexerMinor)"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

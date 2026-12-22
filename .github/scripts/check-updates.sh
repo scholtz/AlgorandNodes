@@ -34,6 +34,18 @@ check() {
         echo "$component: $current -> $latest, a release run is already queued or in progress"
         return
     fi
+    # The release workflows share the concurrency group "release", where a new run cancels a
+    # pending one. Release indexer starts Release aramid indexer, which then waits there: start
+    # nothing while it is pending or running.
+    if ! active=$(gh run list --workflow release-aramid-indexer.yml --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length'); then
+        echo "::error::$component: failed to list runs of release-aramid-indexer.yml"
+        rc=1
+        return
+    fi
+    if [ "$active" -gt 0 ]; then
+        echo "$component: $current -> $latest, waiting for a running Aramid indexer release"
+        return
+    fi
     failures=$(jq --arg t "$title" '[.[] | select(.displayTitle == $t and .conclusion == "failure")] | length' <<< "$runs")
     if [ "$failures" -ge $maxAttempts ]; then
         echo "::warning::$component: release of $latest failed $failures times and is not retried automatically. Fix the problem and start the '$workflow' workflow manually."
