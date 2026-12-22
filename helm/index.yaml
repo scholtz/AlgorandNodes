@@ -245,9 +245,9 @@ entries:
         url: https://scholtz.github.io/AlgorandNodes/helm/pubkey.asc
     apiVersion: v2
     appVersion: 3.11.1
-    created: "2026-12-01T19:02:49.162875095Z"
+    created: "2026-12-22T18:40:17.736634449Z"
     description: Aramid indexer node for aramidmain-1.0 blockchain.
-    digest: 77fcd0a7d9d385dae9ecc25167f5575049442513f47bb124e24f51b576004be1
+    digest: 312d310ad41dbe4cbee8e6b5fd01dafec2efda80d5fd827308e0db2a343bf696
     home: https://aramid.finance
     maintainers:
     - email: helm-aramid@biatec.io
@@ -755,4 +755,4 @@ entries:
     urls:
     - https://scholtz.github.io/AlgorandNodes/helm/voimain-relay-5.1.1.tgz
     version: 5.1.1
-generated: "2026-12-21T10:11:27.949744681Z"
+generated: "2026-12-22T18:40:17.735793073Z"
