@@ -4,7 +4,7 @@ run-name: Aramid indexer release${{ (github.event_name == 'pull_request' || inpu
 # Builds scholtz2/aramid-indexer (indexer version of docker/current-indexer-version.txt) and
 # scholtz2/aramid-conduit from the official algorand/indexer and algorand/conduit releases with
 # the patches of docker/indexer/aramidmain/ci/ and the Aramid consensus file of the node image
-# context, checks and pushes them, sets the image tags of the aramid-indexer helm chart on main
+# context, checks and pushes them, sets the images (tag and digest) of the aramid-indexer chart on main
 # (docker/update-aramid-indexer-chart.sh) and publishes the charts.
 # Started by "Release indexer" after a new indexer version, or manually: after a new conduit
 # release, or to put a changed Aramid consensus file into the images. A pull request that touches
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       conduit_version:
-        description: "conduit release tag, e.g. v1.11.1 (empty = latest conduit release)"
+        description: "conduit release tag, e.g. v1.11.1 (empty = newest release on the same indexer minor version)"
         required: false
         type: string
       dry_run:
@@ -33,25 +33,45 @@ on:
       - ".github/workflows/release-aramid-indexer.yml"
 
 permissions:
-  contents: write
+  contents: read
 
-# one release at a time (shared with the relay and indexer releases, all commit to main and
-# gh-pages); pull request runs push nothing and get a group of their own
+# A group of its own, not the "release" group of the other release workflows: there a newly
+# queued run cancels a pending one, and this run is started by "Release indexer" and by hand.
+# It may run next to another release: it commits only helm/aramid-indexer (the push is retried
+# after a rebase) and helm/publish.sh retries its push to gh-pages.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('aramid-indexer-{0}', github.ref) || 'release' }}
+  group: ${{ github.event_name == 'pull_request' && format('aramid-indexer-{0}', github.ref) || 'release-aramid-indexer' }}
   cancel-in-progress: false
 
 jobs:
-  release:
+  # pull requests: build and check only, read-only token, no secrets
+  dry-run:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and check the images
+        env:
+          DRY_RUN: "1"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash docker/indexer/aramidmain/build-ci-images.sh
+
+  release:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
     env:
-      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-      DRY_RUN: ${{ (github.event_name == 'pull_request' || inputs.dry_run) && '1' || '' }}
+      DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
     steps:
       - name: Check secrets
         if: env.DRY_RUN != '1'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
           missing=""
           for name in DOCKERHUB_USERNAME DOCKERHUB_TOKEN; do
@@ -62,10 +82,9 @@ jobs:
             exit 1
           fi
 
-      # a release builds main; a pull request its own change
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
+          ref: main
 
       - name: Configure git
         run: |
@@ -74,6 +93,9 @@ jobs:
 
       - name: Log in to Docker Hub
         if: env.DRY_RUN != '1'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
 
       - name: Build, check and push the images
@@ -83,7 +105,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: bash docker/indexer/aramidmain/build-ci-images.sh
 
-      - name: Set the image tags of the chart
+      - name: Set the images of the chart
         if: env.DRY_RUN != '1'
         env:
           CONDUIT_VERSION: ${{ steps.images.outputs.conduit_version }}

@@ -78,4 +78,13 @@ if [ "$(git status --porcelain -- helm/aramid-indexer)" == "" ]; then
 fi
 git add helm/aramid-indexer
 git commit -m "cicd update aramid-indexer chart to ${newv}" || exit 1
-git push || { echo "git push failed"; exit 1; }
+# another release may have pushed to main meantime (this commit touches only helm/aramid-indexer)
+for attempt in 1 2 3; do
+    if git push; then
+        exit 0
+    fi
+    echo "git push failed (attempt $attempt), rebasing"
+    git pull --rebase || { echo "git pull --rebase failed"; exit 1; }
+done
+echo "git push failed";
+exit 1
