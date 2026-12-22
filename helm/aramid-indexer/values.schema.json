@@ -679,7 +679,7 @@
                 "genesis": {
                     "type": "string",
                     "description": "Path to the genesis file of the chain inside the indexer image",
-                    "default": "/app/genesis/aramidmain/genesis.json"
+                    "default": "/data/genesis/aramidmain/genesis.json"
                 },
                 "resources": {
                     "type": "object",

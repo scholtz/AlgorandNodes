@@ -271,7 +271,7 @@ deploymentIndexer:
   ## @param deploymentIndexer.extraInitContainers Additional init containers of the indexer pods, as Kubernetes container definitions. They can mount the volume "indexer-data" (an emptyDir at /data/data). The image entrypoint copies its own genesis.json and consensus.json over the ones in the data directory at every start: to keep a file put there, set deploymentIndexer.command too
   extraInitContainers: []
   ## @param deploymentIndexer.genesis Path to the genesis file of the chain inside the indexer image
-  genesis: "/app/genesis/aramidmain/genesis.json"
+  genesis: "/data/genesis/aramidmain/genesis.json"
   resources:
     requests:
       ## @param deploymentIndexer.resources.requests.memory Requested memory

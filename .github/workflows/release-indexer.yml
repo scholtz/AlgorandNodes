@@ -24,6 +24,8 @@ on:
 
 permissions:
   contents: write
+  # to start "Release aramid indexer" after a new version
+  actions: write
 
 # one release at a time (shared with the relay release, both commit to main and gh-pages)
 concurrency:
@@ -64,6 +66,7 @@ jobs:
         run: echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
 
       - name: Build and release
+        id: release
         env:
           PRODUCE: ${{ inputs.version }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
@@ -79,6 +82,7 @@ jobs:
             echo "Nothing to do: $after is already released." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Released indexer **$after** (was $before)." >> "$GITHUB_STEP_SUMMARY"
+            echo "released=1" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Publish helm charts
@@ -86,3 +90,11 @@ jobs:
           HELM_GPG_PRIVATE_KEY: ${{ secrets.HELM_GPG_PRIVATE_KEY }}
           HELM_GPG_PASSPHRASE: ${{ secrets.HELM_GPG_PASSPHRASE }}
         run: bash helm/publish.sh ${{ inputs.dry_run && '--no-push' || '' }}
+
+      # The patched Aramid images and the aramid-indexer chart follow the indexer version. The run
+      # waits in the concurrency group "release" until this one has finished.
+      - name: Start the Aramid indexer release
+        if: ${{ !inputs.dry_run && steps.release.outputs.released == '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-aramid-indexer.yml --repo "$GITHUB_REPOSITORY" --ref main

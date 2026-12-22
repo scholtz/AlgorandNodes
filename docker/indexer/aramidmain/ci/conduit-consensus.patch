@@ -1,0 +1,57 @@
+diff --git a/conduit/pipeline/consensus.go b/conduit/pipeline/consensus.go
+new file mode 100644
+index 0000000..545c362
+--- /dev/null
++++ b/conduit/pipeline/consensus.go
+@@ -0,0 +1,35 @@
++package pipeline
++
++import (
++	"errors"
++	"fmt"
++	"os"
++	"path/filepath"
++
++	log "github.com/sirupsen/logrus"
++
++	sdkConfig "github.com/algorand/go-algorand-sdk/v2/protocol/config"
++)
++
++// loadConsensusFile adds the protocols of consensus.json in the conduit data directory to the
++// built-in ones, the way algod reads that file, so that conduit (and the indexer database code
++// of its postgresql exporter) can follow a network with protocols of its own. Without the file
++// only the built-in protocols are known.
++func loadConsensusFile(logger *log.Logger, dataDir string) error {
++	if dataDir == "" {
++		return nil
++	}
++	path := filepath.Join(dataDir, sdkConfig.ConfigurableConsensusProtocolsFilename)
++	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
++		logger.Infof("no %s: built-in consensus protocols only", path)
++		return nil
++	}
++	builtIn := len(sdkConfig.Consensus)
++	consensus, err := sdkConfig.PreloadConfigurableConsensusProtocols(dataDir)
++	if err != nil {
++		return fmt.Errorf("unable to read consensus protocols from %s: %w", path, err)
++	}
++	sdkConfig.Consensus = consensus
++	logger.Infof("consensus protocols loaded from %s: %d protocols, %d built in", path, len(consensus), builtIn)
++	return nil
++}
+diff --git a/conduit/pipeline/pipeline.go b/conduit/pipeline/pipeline.go
+index b3f9c73..507e95d 100644
+--- a/conduit/pipeline/pipeline.go
++++ b/conduit/pipeline/pipeline.go
+@@ -271,6 +271,11 @@ func (p *pipelineImpl) Init() error {
+ 		}
+ 	}
+ 
++	// Protocols of a network of its own, from consensus.json in the data directory
++	if err := loadConsensusFile(p.logger, p.cfg.ConduitArgs.ConduitDataDir); err != nil {
++		return fmt.Errorf("Pipeline.Init(): %w", err)
++	}
++
+ 	// Read metadata file if it exists. We have to do this here in order to get
+ 	// the round from a previous run if it exists.
+ 	p.pipelineMetadata = state{}
