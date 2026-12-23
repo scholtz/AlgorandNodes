@@ -2,6 +2,17 @@ apiVersion: v1
 entries:
   algorand-indexer:
   - apiVersion: v2
+    appVersion: 3.12.0
+    created: "2026-12-23T14:22:54.920865119Z"
+    description: Algorand indexer (follower node, conduit, postgres and indexer API)
+      for the Algorand mainnet blockchain.
+    digest: 38db7262e64bf60d7bd48fe4e677b3292c13878993264c102e950ed62346edc2
+    name: algorand-indexer
+    type: application
+    urls:
+    - https://scholtz.github.io/AlgorandNodes/helm/algorand-indexer-3.12.0.tgz
+    version: 3.12.0
+  - apiVersion: v2
     appVersion: 3.11.1
     created: "2026-12-01T19:02:49.161671081Z"
     description: Algorand indexer (follower node, conduit, postgres and indexer API)
@@ -648,6 +659,17 @@ entries:
     version: 1.0.0
   voimain-indexer:
   - apiVersion: v2
+    appVersion: 3.12.0
+    created: "2026-12-23T14:22:54.921908901Z"
+    description: Voi indexer (follower node, conduit, postgres and indexer API) for
+      the Voi mainnet blockchain.
+    digest: def24630e3fcb650eb28a6c19b80e70915eccd2a18e5563ead18874597ff4920
+    name: voimain-indexer
+    type: application
+    urls:
+    - https://scholtz.github.io/AlgorandNodes/helm/voimain-indexer-3.12.0.tgz
+    version: 3.12.0
+  - apiVersion: v2
     appVersion: 3.11.1
     created: "2026-12-01T19:02:49.165002531Z"
     description: Voi indexer (follower node, conduit, postgres and indexer API) for
@@ -780,4 +802,4 @@ entries:
     urls:
     - https://scholtz.github.io/AlgorandNodes/helm/voimain-relay-5.1.1.tgz
     version: 5.1.1
-generated: "2026-12-22T18:43:52.180084085Z"
+generated: "2026-12-23T14:22:54.919742014Z"

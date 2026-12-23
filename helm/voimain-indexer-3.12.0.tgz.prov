@@ -1,0 +1,32 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+apiVersion: v2
+appVersion: 3.12.0
+description: Voi indexer (follower node, conduit, postgres and indexer API) for the
+  Voi mainnet blockchain.
+name: voimain-indexer
+type: application
+version: 3.12.0
+
+...
+files:
+  voimain-indexer-3.12.0.tgz: sha256:def24630e3fcb650eb28a6c19b80e70915eccd2a18e5563ead18874597ff4920
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrK9k+CRBZco5qVwP1IEUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3JnUDHj57EqDCiHSp16ir/KT5zm1pxSPm5HHxEhDn8WJXEW
+IQTm0VqXb1sACoSXws5Zco5qVwP1IAAA9yMP/Rkw6+ARRf96cMSXflgQ14KhXYA5
+lskOuwhfORATlgB/xr4RsoGVzNz5W+pBpsfCZ6+xXUu0IKASMXAmrFi1DCRVTW8k
+tuL1pQcv/DajuJEdEYHgC6jNWCsoepuq8zUEov8AKzo+bjAn92GmQ3Zi6xaLU6+U
+MbI+tNa39gzm1gC02NP37ns1cBT5zqxeGbN/ue496zFCwQudLR7kUD52ILw0ZCJq
+MgOuDy5dStDHECnqczmrwciYSgMl3c9gOS450rcZPNeujITzHdRyuId/p3yz/nbQ
+AJFXwg/JD1pY0hu+NJYuUy6o9dWt8ImSPI6rTR49gwzlnRTd/yKdGWxmw4loN32b
+hUuO0NPrL9cqr27kHMRGDxTOGaWKkrzhEa6rfrQkpFOPOWEdc2JknKyH5CNq3o9D
+S166sy9XGqK0+dYMAbKM4OomeoW3ySix1RR37VRxLhX9ajfrdBLGpGfMrOfWUJ1h
+aC7rGTtXwwOSbuQ7pT94GyNgn8RkWP74Vwaib3mhR+TLWjqkHX/A2iDBiIEMXriA
+H37lKsMg3Kjf+u0j+/srNIa26ZJA1rvKZ1U7tW21fUD2K6PP+s2LImkTZJUBuHGk
+L/jcqen9CQLVRkDc3YBKl3gBtXiGH3K47c8ZkzCBGBIJaJ+OccwFGbylFose+7ba
+2+5s0FXOcaUUifY8
+-----END PGP SIGNATURE-----
