@@ -194,7 +194,7 @@ deploymentFollowerNode:
   ## @param deploymentFollowerNode.image Image name
   image: "scholtz2/algorand-relay-mainnet"
   ## @param deploymentFollowerNode.tag Image tag
-  tag: "5.1.1-stable"
+  tag: "5.1.2-stable"
   ## @param deploymentFollowerNode.imagePullPolicy Image pull policy
   imagePullPolicy: Always
   ## @param deploymentFollowerNode.command Optional command overriding the image entrypoint
